@@ -1783,6 +1783,10 @@
       }
 
       function checkWin() {
+        const currentUnlocked = parseInt(localStorage.getItem('pirateUnlocked') || '0', 10);
+        if (currentUnlocked < 3) {
+          localStorage.setItem('pirateUnlocked', '3');
+        }
         document.getElementById('main-container').style.display = 'none';
         document.querySelector('.arena-floor').style.display = 'none';
         document.querySelector('.arena-light').style.display = 'none';

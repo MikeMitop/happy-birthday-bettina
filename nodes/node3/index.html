@@ -131,6 +131,15 @@
             color: #ffffff;
         }
 
+        .race-status-banner {
+            min-height: 1.5rem;
+            margin-top: 0.75rem;
+            font-weight: 700;
+            font-size: 0.92rem;
+            color: #991b1b;
+            transition: opacity 0.25s ease;
+        }
+
         /* Prize Styles */
         .coupon {
             background: linear-gradient(135deg, #FFD700, #FDB931);
@@ -185,7 +194,7 @@
         <!-- GAME SECTION -->
         <div id="game-section">
             <h1>The Typing Race</h1>
-            <p>Type the iconic movie quote before the 35-second timer runs out!</p>
+            <p>Type the iconic movie quote before the 55-second timer runs out!</p>
 
             <button class="btn-primary" id="start-btn">Start Race</button>
 
@@ -193,7 +202,7 @@
                 <div class="stats-bar">
                     <div class="stat-card">
                         <span class="stat-label">Time Left</span>
-                        <span class="stat-value"><span id="time">35</span>s</span>
+                        <span class="stat-value"><span id="time">55</span>s</span>
                     </div>
                     <div class="stat-card">
                         <span class="stat-label">Live Speed</span>
@@ -216,6 +225,7 @@
                 <div class="race-actions">
                     <button class="btn-new-quote" id="switch-quote-btn" type="button">Switch Movie Quote ↻</button>
                 </div>
+                <div class="race-status-banner" id="race-status" aria-live="polite"></div>
             </div>
         </div>
 
@@ -292,14 +302,25 @@
         const wpmElement = document.getElementById('wpm');
         const accuracyElement = document.getElementById('accuracy');
         const finalWpmTextEl = document.getElementById('final-wpm-text');
+        const raceStatusEl = document.getElementById('race-status');
 
-        const ROUND_TIME = 35;
+        const ROUND_TIME = 55;
         let timer = null;
         let timeRemaining = ROUND_TIME;
         let startTimeMs = null;
         let gameStarted = false;
         let currentQuoteIndex = -1;
         let activeQuoteText = "";
+        let statusTimeout = null;
+
+        function showRaceStatus(msg) {
+            if (!raceStatusEl) return;
+            raceStatusEl.textContent = msg;
+            if (statusTimeout) clearTimeout(statusTimeout);
+            if (msg) {
+                statusTimeout = setTimeout(() => { raceStatusEl.textContent = ''; }, 4000);
+            }
+        }
 
         function pickRandomQuote() {
             let nextIdx = Math.floor(Math.random() * MOVIE_QUOTES.length);
@@ -312,8 +333,9 @@
             quoteSourceElement.textContent = `🎬 ${chosen.movie}`;
         }
 
-        function startTypingRound() {
+        function startTypingRound(preserveMsg = false) {
             if (timer) clearInterval(timer);
+            if (!preserveMsg) showRaceStatus('');
             pickRandomQuote();
             renderQuote();
 
@@ -335,8 +357,8 @@
                 if (timeRemaining <= 0) {
                     clearInterval(timer);
                     gameStarted = false;
-                    alert("Time's up! A new movie quote is ready for your next attempt.");
-                    startTypingRound();
+                    showRaceStatus("⏰ Time's up! A fresh movie quote is ready — try again!");
+                    startTypingRound(true);
                 }
             }, 1000);
         }
@@ -412,7 +434,15 @@
             if (allCorrect && arrayValue.length === arrayQuote.length) {
                 clearInterval(timer);
                 gameStarted = false;
-                if (finalWpmTextEl) finalWpmTextEl.textContent = `${currentWpm} WPM`;
+                // Unlock Node 4 & award +250 MikeyCoins once immediately
+                const currentUnlocked = parseInt(localStorage.getItem('pirateUnlocked') || '0', 10);
+                if (currentUnlocked < 4) localStorage.setItem('pirateUnlocked', '4');
+                if (localStorage.getItem('node3_coins_awarded') !== '1') {
+                    localStorage.setItem('node3_coins_awarded', '1');
+                    const curCoins = parseInt(localStorage.getItem('mikeyCoins') || '500', 10);
+                    localStorage.setItem('mikeyCoins', String((isNaN(curCoins) ? 500 : curCoins) + 250));
+                }
+                if (finalWpmTextEl) finalWpmTextEl.textContent = `${currentWpm} WPM (+250 MikeyCoins!)`;
                 setTimeout(() => {
                     document.getElementById('game-section').classList.add('hidden');
                     document.getElementById('prize-section').classList.remove('hidden');

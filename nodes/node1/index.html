@@ -856,7 +856,7 @@
 
   <script src="../../js/node-engine.js"></script>
   <script>
-    let score = 0, time = 30, gameTimer, lastHole = -1;
+    let score = 0, time = 30, gameTimer, lastHole = -1, gameActive = false;
     const moles = document.querySelectorAll('.mole');
     let currentDiff = null;
 
@@ -885,6 +885,7 @@
     }
 
     function peep() {
+      if (!gameActive) return;
       let timeRatio = currentDiff.scaleSpeed ? (time / currentDiff.time) : 1;
       if (timeRatio < 0.2) timeRatio = 0.2;
 
@@ -898,28 +899,32 @@
 
       setTimeout(() => {
         mole.classList.remove('up');
-        if (time > 0 && score < 20) peep();
+        if (gameActive && time > 0 && score < 20) peep();
       }, t);
     }
 
     function startGame() {
+      gameActive = true;
       score = 0;
       time = currentDiff.time;
       document.getElementById('score').textContent = score;
       document.getElementById('time').textContent = time;
       peep();
+      if (gameTimer) clearInterval(gameTimer);
       gameTimer = setInterval(() => {
         time--;
         document.getElementById('time').textContent = time;
         if (time <= 0 && score < 20) {
+          gameActive = false;
           clearInterval(gameTimer);
           loseGame();
         }
       }, 1000);
     }
 
-    moles.forEach(mole => mole.addEventListener('mousedown', e => {
-      if (!e.isTrusted || !mole.classList.contains('up')) return;
+    moles.forEach(mole => mole.addEventListener('pointerdown', e => {
+      if (!gameActive || !e.isTrusted || !mole.classList.contains('up')) return;
+      e.preventDefault();
       score++;
       document.getElementById('score').textContent = score;
       mole.classList.remove('up');
@@ -927,7 +932,12 @@
       mole.style.filter = 'brightness(2) contrast(1.5) sepia(1) hue-rotate(-50deg)';
       setTimeout(() => mole.style.filter = '', 150);
 
-      if (score >= 20) { clearInterval(gameTimer); checkWin(); }
+      if (score >= 20) {
+        gameActive = false;
+        clearInterval(gameTimer);
+        moles.forEach(m => m.classList.remove('up'));
+        checkWin();
+      }
     }));
 
     function loseGame() {

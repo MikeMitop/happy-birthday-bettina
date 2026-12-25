@@ -149,6 +149,22 @@
             font-size: 0.7rem;
             color: #cbd5e1;
         }
+
+        @media (max-width: 720px) {
+            .lab-header, .lab-footer {
+                flex-wrap: wrap;
+                gap: 0.6rem;
+                padding: 0.75rem 1rem;
+                font-size: 0.62rem;
+            }
+            .lab-stage {
+                height: auto;
+                grid-template-columns: 1fr;
+                padding: 1rem;
+            }
+            .grid-wrapper { aspect-ratio: 1 / 1; }
+            .flask-cell { font-size: 1.65rem; }
+        }
     </style>
     <link rel="stylesheet" href="../../css/rewards-arc2.css">
 </head>
@@ -231,6 +247,7 @@
         let selectedCell = null;
         let qProgress = [0, 0, 0];
         const qTargets = [4, 4, 3];
+        let labWon = false;
 
         function shuffleGrid() {
             unlockAdvancement('lab_shuffle');
@@ -296,6 +313,7 @@
         }
 
         function checkMatches() {
+            if (labWon) return;
             let matchedIndices = new Set();
 
             for (let r = 0; r < 4; r++) {
@@ -331,11 +349,16 @@
                 renderGrid();
 
                 if (qProgress[0] >= qTargets[0] && qProgress[1] >= qTargets[1] && qProgress[2] >= qTargets[2]) {
+                    labWon = true;
                     unlockAdvancement('lab_grand');
+                    const curUnlocked = parseInt(localStorage.getItem('pirateUnlocked') || '0', 10);
+                    if (curUnlocked < 10) localStorage.setItem('pirateUnlocked', '10');
                     setTimeout(() => {
                         NodeEngine.hideGame('#game-section');
                         NodeEngine.showReward();
                     }, 500);
+                } else {
+                    setTimeout(() => { if (!labWon) checkMatches(); }, 220);
                 }
             }
         }

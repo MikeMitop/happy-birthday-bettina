@@ -1596,7 +1596,7 @@
             width: 100%;
             max-width: 920px;
             margin: 0 auto;
-            padding: 2.5rem 1.25rem 6rem 1.25rem;
+            padding: 2.5rem 1.25rem 7.5rem 1.25rem;
             position: relative;
             z-index: 25;
             font-family: 'Inter', sans-serif;
@@ -3112,11 +3112,20 @@
 
         /* ── REALISTIC WEIGHTED CASINO SYMBOL GENERATOR ──
            Scatters are strictly limited to at most 1 per reel column (~1 in 75 spins for 3+ Scatters,
-           ~1 in 1,700 spins for 4 Scatters, ~10x harder than the old 7x7 grid). */
+           ~1 in 1,700 spins for 4 Scatters, ~10x harder than the old 7x7 grid).
+           Owning 'item_slot_luck' from the MikeyCoins Shop boosts scatter odds gently! */
+        function hasSlotLuckCharm() {
+            try {
+                const owned = JSON.parse(localStorage.getItem('purchased_shop_items') || '[]');
+                return Array.isArray(owned) && owned.includes('item_slot_luck');
+            } catch (_) { return false; }
+        }
+
         function sampleRandomSymbol(allowScatter = true) {
             const rand = Math.random();
-            if (allowScatter && rand < 0.041) return 'SCATTER'; // Max 1 per reel -> ~1.34% chance of 3+ Scatters
-            if (rand < 0.080) return '👑';                      // 3.9% Royal Crown Wild (2x line sub)
+            const scatterThreshold = hasSlotLuckCharm() ? 0.056 : 0.041;
+            if (allowScatter && rand < scatterThreshold) return 'SCATTER'; // Max 1 per reel
+            if (rand < 0.080) return '👑';                      // Royal Crown Wild (2x line sub)
             if (rand < 0.133) return '🎰';                      // 5.3% Lucky 777
             if (rand < 0.203) return '💎';                      // 7.0% Royal Diamond
             if (rand < 0.298) return '🔔';                      // 9.5% Golden Bell
@@ -4105,12 +4114,12 @@
 
                 setTimeout(() => {
                     if (window.NodeEngine) {
-                        const titleEl = document.getElementById('reward-title');
-                        const subtitleEl = document.getElementById('reward-subtitle');
+                        const titleEl = document.querySelector('#reward-overlay .reward-title');
+                        const subtitleEl = document.querySelector('#reward-overlay .reward-subtitle');
                         if (titleEl) titleEl.textContent = `👑 ${reasonTitle}`;
-                        if (subtitleEl) subtitleEl.textContent = `${reasonDesc} The Sovereign VIP Pass & Scratchcard await inside the Royal Vault!`;
-                        NodeEngine.showReward();
+                        if (subtitleEl) subtitleEl.textContent = `${reasonDesc} The Sovereign VIP Pass & Mystery Cards await inside the Royal Vault!`;
                         hookRewardButton();
+                        NodeEngine.showReward();
                     }
                 }, 1400);
             } else {
@@ -4122,7 +4131,13 @@
             if (hasUnlockedVIP) {
                 openVaultSection();
             } else {
-                alert("🔒 The Royal Vault is currently locked!\n\n3 Ways to Unlock the VIP Prize:\n1. Reach $10,000 Cash Bankroll\n2. Land 3+ rare Scatter symbols (Free Spins)\n3. Unlock any 3 Casino Advancements\n\nOr click the 'VIP Prize' button to inspect!");
+                const msg = "🔒 Royal Vault Locked — Unlock via: (1) $10,000 Bankroll, (2) 3+ Rare Scatters, or (3) 3 Casino Advancements.";
+                if (statusMessageEl) {
+                    statusMessageEl.innerHTML = msg;
+                }
+                if (window.NodeEngine && window.NodeEngine.showToast) {
+                    window.NodeEngine.showToast('🔒', 'Royal Vault Locked', 'Hit $10K, 3+ Scatters, or 3 Advancements to unlock!');
+                }
             }
         }
 
@@ -4196,7 +4211,7 @@
         let chosenCardIndices = [];
         let mysteryDeckInitialized = false;
         let mysteryGameFinished = false;
-        let mysteryCoinsAwarded = false;
+        let mysteryCoinsAwarded = localStorage.getItem('node6_mystery_5k_claimed') === '1';
 
         function shuffleArray(arr) {
             const copy = [...arr];
@@ -4259,9 +4274,10 @@
                 playTone(740 + chosenCardIndices.length * 100, 'triangle', 0.16, 0.1);
             }
 
-            // If she flipped the 5,000 MikeyCoins card, add 5,000 MC to her balance immediately!
+            // If she flipped the 5,000 MikeyCoins card, add 5,000 MC to her balance once!
             if (prize.coins && !mysteryCoinsAwarded) {
                 mysteryCoinsAwarded = true;
+                try { localStorage.setItem('node6_mystery_5k_claimed', '1'); } catch (_) {}
                 if (window.NodeEngine) {
                     window.NodeEngine.addMikeyCoins(prize.coins, 'Vault Mystery Card: 5,000 MikeyCoins');
                     if (window.NodeEngine.spawnCoins) window.NodeEngine.spawnCoins();
@@ -4339,15 +4355,12 @@
         function hookRewardButton() {
             const rewardBtn = document.getElementById('reward-continue-btn');
             if (rewardBtn) {
-                rewardBtn.textContent = 'Enter Royal Vault';
-                rewardBtn.onclick = (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    const overlay = document.getElementById('reward-overlay');
-                    if (overlay) overlay.classList.remove('active');
-                    openVaultSection();
-                };
+                rewardBtn.textContent = 'Enter Royal Vault →';
             }
+            window.onRewardContinue = function (_e, overlay) {
+                if (overlay) overlay.classList.remove('active');
+                openVaultSection();
+            };
         }
 
         function openVaultSection() {
@@ -4419,7 +4432,10 @@
         // Initialize on load
         initReels();
         updateVIPStatusHUD();
-        setTimeout(hookRewardButton, 800);
+        if (hasSlotLuckCharm() && statusMessageEl) {
+            statusMessageEl.innerHTML = '🍀 <strong>Slot Luck Charm Active!</strong> Boosted rare Scatter odds. Pull the lever!';
+        }
+        setTimeout(hookRewardButton, 200);
 
         if (window.location.search.includes('vault')) {
             openVaultSection();

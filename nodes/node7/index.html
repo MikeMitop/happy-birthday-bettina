@@ -1760,6 +1760,9 @@
         /* ── VICTORY SEQUENCE ── */
         function triggerVictorySequence() {
             unlockAdvancement('boss_slayer');
+            const curUnlocked = parseInt(localStorage.getItem('pirateUnlocked') || '0', 10);
+            if (curUnlocked < 8) localStorage.setItem('pirateUnlocked', '8');
+
             telegraphBannerEl.classList.remove('active');
             typeDialogue("The Lv. 99 Guardian Wyrm collapses to its knees, bowing its armored head in defeat...", () => {
                 typeDialogue("The ancient seal shatters in a cascade of starlight! RAID VICTORY!", () => {
@@ -1769,6 +1772,13 @@
 
                     setTimeout(() => {
                         prizeSectionEl.classList.remove('hidden');
+                        const contBtn = document.getElementById('reward-continue-btn');
+                        if (contBtn) contBtn.textContent = 'Open Victory Chest →';
+                        window.onRewardContinue = function (_e, overlayEl) {
+                            if (overlayEl) overlayEl.classList.remove('active');
+                            prizeSectionEl.classList.remove('hidden');
+                            prizeSectionEl.scrollIntoView({ behavior: 'smooth' });
+                        };
                         if (window.NodeEngine) {
                             NodeEngine.showReward();
                         }
@@ -1797,15 +1807,16 @@
         }
 
         function unlockAdvancement(id) {
-            const unlocked = JSON.parse(localStorage.getItem('node7_advancements') || '[]');
-            if (!unlocked.includes(id)) {
-                unlocked.push(id);
-                localStorage.setItem('node7_advancements', JSON.stringify(unlocked));
-            }
             const adv = NODE7_ADVANCEMENTS.find(a => a.id === id);
             if (adv && window.NodeEngine && window.NodeEngine.unlockAchievement) {
                 const icon = adv.title.split(' ')[0];
                 window.NodeEngine.unlockAchievement(7, adv.id, adv.title, adv.desc, icon);
+            } else {
+                const unlocked = JSON.parse(localStorage.getItem('node7_advancements') || '[]');
+                if (!unlocked.includes(id)) {
+                    unlocked.push(id);
+                    localStorage.setItem('node7_advancements', JSON.stringify(unlocked));
+                }
             }
         }
 
@@ -1866,16 +1877,21 @@
         }
 
         function finishNodeAndReturn() {
-            localStorage.setItem('pirateUnlocked', '8');
+            const curUnlocked = parseInt(localStorage.getItem('pirateUnlocked') || '0', 10);
+            if (curUnlocked < 8) localStorage.setItem('pirateUnlocked', '8');
             window.location.href = '../../index.html?completed=7';
         }
 
+        let blossomInterval = null;
         document.getElementById('open-chest').addEventListener('click', (e) => {
             e.target.classList.add('hidden');
             document.getElementById('final-letter-container').classList.remove('hidden');
             document.body.style.background = '#0d0107';
 
-            setInterval(() => {
+            if (blossomInterval) clearInterval(blossomInterval);
+            blossomInterval = setInterval(() => {
+                const container = document.getElementById('blossoms');
+                if (!container || container.childElementCount > 40) return;
                 const b = document.createElement('div');
                 b.style.position = 'fixed';
                 b.style.width = '14px'; b.style.height = '14px';
@@ -1883,9 +1899,10 @@
                 b.style.borderRadius = '50% 0 50% 50%';
                 b.style.left = `${Math.random() * 100}vw`;
                 b.style.top = `-20px`;
+                b.style.pointerEvents = 'none';
                 b.style.transition = 'top 5s linear, left 5s linear, transform 5s linear';
                 b.style.zIndex = 1000;
-                document.getElementById('blossoms').appendChild(b);
+                container.appendChild(b);
 
                 setTimeout(() => {
                     b.style.top = '120vh';
@@ -1894,7 +1911,7 @@
                 }, 50);
 
                 setTimeout(() => b.remove(), 5000);
-            }, 250);
+            }, 300);
         });
 
         updateHPDisplays();

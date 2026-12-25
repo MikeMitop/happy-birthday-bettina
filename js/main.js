@@ -63,6 +63,10 @@
   const pathTrail    = document.getElementById('path-trail');
   const hudBar       = document.getElementById('hud-bar');
   const hudDone      = document.getElementById('hud-nodes-done');
+  const hudCoins     = document.getElementById('hud-mikey-coins');
+  const hudLogo      = document.querySelector('.hud-logo');
+  const btnZoomIn    = document.getElementById('btn-zoom-in');
+  const btnZoomOut   = document.getElementById('btn-zoom-out');
   const btnCenter    = document.getElementById('btn-center');
   const btnReset     = document.getElementById('btn-reset');
   const tooltip      = document.getElementById('node-tooltip');
@@ -182,6 +186,34 @@
     }
   }
 
+  // ─── SYNC MIKEYCOINS & EQUIPPED SHOP COSMETICS ON MAP HUD ──
+  function syncMapCoinsAndCosmetics() {
+    const raw = parseInt(localStorage.getItem('mikeyCoins') || '500', 10);
+    const coins = isNaN(raw) ? 500 : raw;
+    if (hudCoins) hudCoins.textContent = coins.toLocaleString();
+
+    if (hudLogo) {
+      let equipped = [];
+      try { equipped = JSON.parse(localStorage.getItem('equipped_shop_items') || '[]'); } catch (_) {}
+      let prefix = '☠';
+      if (equipped.includes('item_crown')) prefix = '👑';
+      else if (equipped.includes('item_dragon_crest')) prefix = '🐉';
+      const aura = equipped.includes('item_aura') ? ' ✨' : '';
+      hudLogo.textContent = `${prefix} Your adventure${aura}`;
+      hudLogo.style.textShadow = equipped.includes('item_aura')
+        ? '0 0 14px rgba(250, 204, 21, 0.85), 0 0 28px rgba(192, 132, 252, 0.65)'
+        : '';
+    }
+  }
+  window.syncMapCoinsAndCosmetics = syncMapCoinsAndCosmetics;
+  syncMapCoinsAndCosmetics();
+  window.addEventListener('pageshow', () => {
+    unlockedUpTo = parseInt(localStorage.getItem(STORAGE_KEY) || '0', 10) || 0;
+    syncMapCoinsAndCosmetics();
+    applyNodeStates();
+  });
+  window.addEventListener('storage', syncMapCoinsAndCosmetics);
+
   // ─── UPDATE NODE STATES ────────────────────────────────────
   function applyNodeStates() {
     const nyLocked = getNewYearLockState().locked;
@@ -199,18 +231,19 @@
       }
     });
     // HUD
-    const pct = (unlockedUpTo / (TOTAL_NODES - 1)) * 100;
+    const clampedDone = Math.min(TOTAL_NODES, Math.max(0, unlockedUpTo));
+    const pct = Math.min(100, (clampedDone / TOTAL_NODES) * 100);
     hudBar.style.width = `${pct}%`;
-    hudDone.textContent = unlockedUpTo;
+    hudDone.textContent = clampedDone;
     // Extra stats
     const chestEl = document.getElementById('hud-chests');
     const scrollEl = document.getElementById('hud-scrolls');
     const rankEl = document.getElementById('hud-rank');
-    if (chestEl) chestEl.textContent = unlockedUpTo;
-    if (scrollEl) scrollEl.textContent = Math.max(0, unlockedUpTo - 1);
+    if (chestEl) chestEl.textContent = clampedDone;
+    if (scrollEl) scrollEl.textContent = Math.max(0, clampedDone - 1);
     if (rankEl) {
       const ranks = ['Landlubber','Deckhand','Buccaneer','Corsair','Pirate','Sea Dog','Captain','Commodore','Admiral','Pirate King'];
-      rankEl.textContent = ranks[Math.min(Math.floor(unlockedUpTo / 2), ranks.length - 1)];
+      rankEl.textContent = ranks[Math.min(Math.floor(clampedDone / 2), ranks.length - 1)];
     }
   }
 
@@ -311,9 +344,15 @@
 
   window.addEventListener('mouseup', () => { dragging = false; });
 
-  // Touch drag
+  // Touch drag (ignore direct taps on nodes so mobile taps stay crisp)
+  let touchDragging = false;
   let touchStartX, touchStartY, touchInitX, touchInitY;
   mapWorld.addEventListener('touchstart', e => {
+    if (e.target.closest('.node') || !e.touches || !e.touches[0]) {
+      touchDragging = false;
+      return;
+    }
+    touchDragging = true;
     const t = e.touches[0];
     touchStartX = t.clientX; touchStartY = t.clientY;
     touchInitX = panX; touchInitY = panY;
@@ -321,16 +360,32 @@
   }, { passive: true });
 
   mapWorld.addEventListener('touchmove', e => {
+    if (!touchDragging || !e.touches || !e.touches[0]) return;
     const t = e.touches[0];
     const dx = t.clientX - touchStartX;
     const dy = t.clientY - touchStartY;
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
     panX = touchInitX + dx;
     panY = touchInitY + dy;
     clampPan();
     mapContainer.style.transform = `translate(${panX}px,${panY}px) scale(${scale})`;
   }, { passive: true });
+
+  mapWorld.addEventListener('touchend', () => { touchDragging = false; }, { passive: true });
+
+  function zoomByCenter(factor) {
+    const oldScale = scale;
+    scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale * factor));
+    if (scale === oldScale) return;
+    const cx = window.innerWidth / 2;
+    const cy = window.innerHeight / 2;
+    panX = cx - (cx - panX) * (scale / oldScale);
+    panY = cy - (cy - panY) * (scale / oldScale);
+    clampPan();
+    mapContainer.style.transition = 'transform 0.2s ease-out';
+    mapContainer.style.transform = `translate(${panX}px,${panY}px) scale(${scale})`;
+  }
+  if (btnZoomIn) btnZoomIn.addEventListener('click', () => zoomByCenter(1.2));
+  if (btnZoomOut) btnZoomOut.addEventListener('click', () => zoomByCenter(0.84));
 
   // ─── ZOOM ──────────────────────────────────────────────────
   mapWorld.addEventListener('wheel', e => {
@@ -524,7 +579,8 @@
 
   // ─── HUD BUTTONS ───────────────────────────────────────────
   btnCenter.addEventListener('click', () => {
-    const activeEl = nodeEls[unlockedUpTo];
+    const targetIdx = Math.min(TOTAL_NODES - 1, Math.max(0, unlockedUpTo));
+    const activeEl = nodeEls[targetIdx];
     if (activeEl) centerOnNode(activeEl);
   });
 

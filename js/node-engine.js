@@ -143,11 +143,15 @@
   `;
   document.body.appendChild(overlay);
 
-  // Continue to map
-  overlay.querySelector('#reward-continue-btn').addEventListener('click', () => {
-    const stored = parseInt(localStorage.getItem('pirateUnlocked') || '0');
+  // Continue to map (or invoke custom page handler if registered)
+  overlay.querySelector('#reward-continue-btn').addEventListener('click', (e) => {
+    const stored = parseInt(localStorage.getItem('pirateUnlocked') || '0', 10);
     if (NODE_IDX >= 0 && stored <= NODE_IDX) {
       localStorage.setItem('pirateUnlocked', String(NODE_IDX + 1));
+    }
+    if (typeof window.onRewardContinue === 'function') {
+      window.onRewardContinue(e, overlay);
+      return;
     }
     const url = NODE_IDX >= 0
       ? `../../index.html?completed=${NODE_IDX}`
@@ -174,7 +178,8 @@
   const COIN_STORAGE_KEY = 'mikeyCoins';
 
   function getMikeyCoins() {
-    return parseInt(localStorage.getItem(COIN_STORAGE_KEY) || '500', 10);
+    const val = parseInt(localStorage.getItem(COIN_STORAGE_KEY) || '500', 10);
+    return isNaN(val) ? 500 : Math.max(0, val);
   }
 
   function setMikeyCoins(amount) {
@@ -346,12 +351,43 @@
 
     /**
      * Call this when the player wins their minigame.
-     * Fades music, waits, awards coins, then shows reward overlay.
+     * Fades music, waits, awards coins, unlocks progress, then shows reward overlay.
      */
     showReward() {
+      // Persist unlock immediately so refreshing during the prize flow never loses progress
+      const stored = parseInt(localStorage.getItem('pirateUnlocked') || '0', 10);
+      if (NODE_IDX >= 0 && stored <= NODE_IDX) {
+        localStorage.setItem('pirateUnlocked', String(NODE_IDX + 1));
+      }
+
       // Award +200 MikeyCoins for game victory
       addMikeyCoins(200, 'Game Victory Bonus!');
       stopMusicDramatically();
+
+      // Play Royal Victory Fanfare if purchased in the MikeyCoins Shop
+      try {
+        const owned = JSON.parse(localStorage.getItem('purchased_shop_items') || '[]');
+        if (owned.includes('item_victory_fanfare')) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) {
+            const ctx = new AC();
+            const notes = [523.25, 659.25, 783.99, 1046.5];
+            notes.forEach((freq, idx) => {
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.type = 'triangle';
+              const start = ctx.currentTime + idx * 0.12;
+              osc.frequency.setValueAtTime(freq, start);
+              gain.gain.setValueAtTime(0.08, start);
+              gain.gain.exponentialRampToValueAtTime(0.001, start + (idx === 3 ? 0.65 : 0.24));
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.start(start);
+              osc.stop(start + (idx === 3 ? 0.68 : 0.26));
+            });
+          }
+        }
+      } catch (_) {}
 
       setTimeout(() => {
         overlay.classList.add('active');

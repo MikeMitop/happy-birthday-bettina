@@ -398,7 +398,7 @@
     <p class="hint-text">In format MM/DD/YYYY</p>
 
     <div class="password-wrap">
-      <input type="password" id="pw-input" class="pw-field" placeholder="••/••/••••" maxlength="8" autocomplete="off">
+      <input type="password" id="pw-input" class="pw-field" placeholder="••/••/••••" maxlength="10" autocomplete="off">
       <button class="btn-primary" id="unlock-btn">Unlock the Gate</button>
       <p class="error-msg" id="error-msg"></p>
       <p class="chances-left" id="chances-text">Chances remaining: 5</p>
@@ -448,7 +448,7 @@
   input.addEventListener('keydown', e => { if (e.key === 'Enter') btn.click(); });
 
   btn.addEventListener('click', () => {
-    const val = input.value.trim();
+    const val = input.value.replace(/\D/g, '');
     if (val === '08172024') {
       err.textContent = '';
       btn.disabled = true;

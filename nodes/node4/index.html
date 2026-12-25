@@ -308,6 +308,39 @@
                 transform: rotate(360deg);
             }
         }
+
+        .wordle-toast {
+            min-height: 2rem;
+            margin: 0.4rem auto 0.2rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.35rem 1rem;
+            border-radius: 99px;
+            background: rgba(139, 0, 0, 0.92);
+            color: #fff8eb;
+            font-weight: 700;
+            font-size: 0.9rem;
+            opacity: 0;
+            transform: translateY(-4px);
+            transition: opacity 0.22s ease, transform 0.22s ease;
+            pointer-events: none;
+        }
+
+        .wordle-toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        @keyframes rowShake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+
+        .wordle-row.shake {
+            animation: rowShake 0.35s ease;
+        }
     </style>
 </head>
 
@@ -317,6 +350,7 @@
         <div id="game-section">
             <h1>Wordle</h1>
             <p>Guess the hidden 5-letter word in 6 tries.</p>
+            <div class="wordle-toast" id="wordle-toast" aria-live="polite"></div>
 
             <div id="board"></div>
 
@@ -417,13 +451,23 @@
 
         const WORD_BANK = [
             "OCEAN", "PEARL", "CROWN", "SWORD", "FLAME", "STORM", "GHOST", "MAGIC",
-            "QUEST", "TREAS", "BRAVE", "LIGHT", "NIGHT", "SPARK", "DREAM", "HEART",
+            "QUEST", "STARS", "BRAVE", "LIGHT", "NIGHT", "SPARK", "DREAM", "HEART",
             "SMILE", "WORLD", "SPACE", "FORCE", "BLADE", "REBEL", "PILOT", "ORBIT",
             "SOLAR", "LUNAR", "COMET", "PRISM", "JEWEL", "VAULT", "ROYAL", "LUCKY",
             "CHARM", "POWER", "GLORY", "TIGER", "EAGLE", "RAVEN", "SHARK", "CORAL",
             "BEACH", "WAVES", "CLOUD", "FROST", "EMBER", "ARROW", "TOWER", "ARENA",
             "CREST", "NOBLE", "VALOR", "SOUND", "MUSIC", "DANCE", "LAUGH", "PEACE"
         ];
+
+        const wordleToastEl = document.getElementById('wordle-toast');
+        let wordleToastTimer = null;
+        function showWordleToast(msg, duration = 2200) {
+            if (!wordleToastEl) return;
+            wordleToastEl.textContent = msg;
+            wordleToastEl.classList.add('show');
+            if (wordleToastTimer) clearTimeout(wordleToastTimer);
+            wordleToastTimer = setTimeout(() => wordleToastEl.classList.remove('show'), duration);
+        }
 
         const maxGuesses = 6;
         let targetWord = "";
@@ -500,7 +544,13 @@
                 if (currentArr.length === 5) {
                     checkGuess();
                 } else {
-                    alert("Not enough letters!");
+                    const row = document.getElementById("board").children[currentGuess];
+                    if (row) {
+                        row.classList.remove('shake');
+                        void row.offsetWidth;
+                        row.classList.add('shake');
+                    }
+                    showWordleToast("Not enough letters! Type 5 letters.");
                 }
             } else if (currentArr.length < 5 && /^[a-z]$/.test(key)) {
                 currentArr.push(key);
@@ -558,6 +608,15 @@
 
             if (guessString === targetWord) {
                 gameOver = true;
+                // Unlock Node 5 & award +250 MikeyCoins once immediately
+                const currentUnlocked = parseInt(localStorage.getItem('pirateUnlocked') || '0', 10);
+                if (currentUnlocked < 5) localStorage.setItem('pirateUnlocked', '5');
+                if (localStorage.getItem('node4_coins_awarded') !== '1') {
+                    localStorage.setItem('node4_coins_awarded', '1');
+                    const curCoins = parseInt(localStorage.getItem('mikeyCoins') || '500', 10);
+                    localStorage.setItem('mikeyCoins', String((isNaN(curCoins) ? 500 : curCoins) + 250));
+                }
+                showWordleToast("🎉 Splendid! Unlocking The Soundtrack (+250 MC)...", 1500);
                 setTimeout(() => {
                     document.getElementById('game-section').classList.add('hidden');
                     document.getElementById('prize-section').classList.remove('hidden');
@@ -568,10 +627,10 @@
                     guesses.push([]);
                 } else {
                     gameOver = true;
+                    showWordleToast(`Out of tries! The word was ${targetWord}. Loading a fresh word...`, 2600);
                     setTimeout(() => {
-                        alert(`Out of tries! The hidden word was ${targetWord}. Picking a fresh word for you!`);
                         resetGame();
-                    }, 400);
+                    }, 2200);
                 }
             }
         }

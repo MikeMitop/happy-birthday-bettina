@@ -124,6 +124,45 @@
             60% { transform: translateX(-10px); }
             80% { transform: translateX(10px); }
         }
+
+        .stage-gameover {
+            position: absolute;
+            inset: 0;
+            background: rgba(9, 5, 20, 0.86);
+            backdrop-filter: blur(6px);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            text-align: center;
+            padding: 1.5rem;
+            z-index: 20;
+            cursor: default;
+        }
+        .stage-gameover.active { display: flex; }
+        .stage-gameover h3 {
+            color: #ef4444;
+            font-size: 1.25rem;
+            margin: 0;
+            text-shadow: 0 0 18px rgba(239, 68, 68, 0.6);
+        }
+        .stage-gameover p {
+            font-family: 'Chakra Petch', sans-serif;
+            font-size: 1rem;
+            color: #e2e8f0;
+            margin: 0;
+        }
+
+        @media (max-width: 700px) {
+            .hud-bar, .controls-footer {
+                flex-wrap: wrap;
+                gap: 0.65rem;
+                padding: 0.7rem 0.9rem;
+                font-size: 0.62rem;
+            }
+            .stage-container { height: 380px; }
+        }
     </style>
     <link rel="stylesheet" href="../../css/rewards-arc2.css">
 </head>
@@ -155,6 +194,11 @@
         <!-- CANVAS STAGE -->
         <div class="stage-container" id="stage-container">
             <canvas id="gameCanvas" width="900" height="480"></canvas>
+            <div class="stage-gameover" id="stage-gameover">
+                <h3>🔥 SCORCHED BY THE VOLCANO!</h3>
+                <p id="gameover-score-msg">You caught 0 pineapples before the fireballs got you.</p>
+                <button class="btn-start" type="button" onclick="startGame()">TRY AGAIN 🍍</button>
+            </div>
         </div>
 
         <!-- CONTROLS FOOTER -->
@@ -280,10 +324,19 @@
             }
         }
 
+        function hasTikiExtraLife() {
+            try {
+                const owned = JSON.parse(localStorage.getItem('purchased_shop_items') || '[]');
+                return Array.isArray(owned) && owned.includes('item_tiki_heart');
+            } catch (_) { return false; }
+        }
+
         function startGame() {
             document.getElementById('start-btn').style.display = 'none';
+            const goEl = document.getElementById('stage-gameover');
+            if (goEl) goEl.classList.remove('active');
             score = 0;
-            lives = 3;
+            lives = hasTikiExtraLife() ? 4 : 3;
             freezeTimer = 0;
             objects = [];
             particles = [];
@@ -295,16 +348,22 @@
 
         function updateHUD() {
             document.getElementById('score-text').textContent = `${score} / ${targetScore}`;
-            document.getElementById('lives-text').textContent = '❤️'.repeat(lives);
+            document.getElementById('lives-text').textContent = lives > 0 ? '❤️'.repeat(Math.max(0, lives)) : '💀';
             const statusEl = document.getElementById('status-badge');
             if (freezeTimer > 0) {
                 statusEl.textContent = '❄️ FIRE FROZEN!';
                 statusEl.style.color = '#38bdf8';
+            } else if (!isRunning && hasTikiExtraLife()) {
+                statusEl.textContent = '💖 +1 LIFE BUFF';
+                statusEl.style.color = '#f472b6';
             } else {
                 statusEl.textContent = `🔥 INTENSITY: ${Math.round(100 + (score/50)*100)}%`;
                 statusEl.style.color = '#f97316';
             }
         }
+        // Reflect Extra Life buff on initial load
+        lives = hasTikiExtraLife() ? 4 : 3;
+        updateHUD();
 
         let frameCount = 0;
 
@@ -385,6 +444,8 @@
                     if (score >= targetScore) {
                         if (lives >= 3) unlockAdvancement('tiki_survivor');
                         isRunning = false;
+                        const curUnlocked = parseInt(localStorage.getItem('pirateUnlocked') || '0', 10);
+                        if (curUnlocked < 9) localStorage.setItem('pirateUnlocked', '9');
                         setTimeout(() => {
                             NodeEngine.hideGame('#game-section');
                             NodeEngine.showReward();
@@ -394,7 +455,10 @@
 
                     if (lives <= 0) {
                         isRunning = false;
-                        alert('Game Over! The fireballs caught you. Try again!');
+                        const msgEl = document.getElementById('gameover-score-msg');
+                        if (msgEl) msgEl.textContent = `You gathered ${score} / ${targetScore} pineapples before the flames caught you!`;
+                        const goEl = document.getElementById('stage-gameover');
+                        if (goEl) goEl.classList.add('active');
                         document.getElementById('start-btn').style.display = 'inline-block';
                         return;
                     }

@@ -235,3 +235,22 @@ h1 { font-size: 3rem; }
     border-left: 3px solid rgba(232,184,75,0.4);
     text-align: left;
 }
+
+@media (max-width: 640px) {
+    body { padding: 1rem; }
+    h1 { font-size: 2.1rem; }
+    .container { padding: 1.5rem 1.2rem; border-radius: 1.25rem; }
+    .reward-card { padding: 2rem 1.4rem; }
+    .reward-title { font-size: 1.55rem; }
+    .node-music-bar {
+        bottom: 0.75rem;
+        padding: 0.4rem 0.85rem;
+        font-size: 0.82rem;
+        max-width: calc(100vw - 1.5rem);
+    }
+    .music-track-name {
+        max-width: 120px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+}

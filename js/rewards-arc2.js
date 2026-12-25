@@ -62,13 +62,16 @@
   }
 
   function awardCoinsOnce(flagKey, amount, reason) {
+    const storageKey = `arc2_coin_${flagKey}`;
+    try {
+      if (localStorage.getItem(storageKey) === '1') return false;
+      localStorage.setItem(storageKey, '1');
+    } catch (_) { }
     if (window.NodeEngine && typeof window.NodeEngine.addMikeyCoins === 'function') {
       window.NodeEngine.addMikeyCoins(amount, reason);
       if (window.NodeEngine.spawnCoins) window.NodeEngine.spawnCoins();
     }
-    try {
-      sessionStorage.setItem(flagKey, '1');
-    } catch (_) { }
+    return true;
   }
 
   function finishNodeAndReturn() {
@@ -1052,16 +1055,32 @@
       if (l1) { l1.classList.remove('bloomed'); l1.style.transform = 'scale(0.84)'; }
     }
 
+    const hudTimeEl = container.querySelector('#n10-time-val');
+    const hudComboEl = container.querySelector('#n10-combo-val');
+    const hudAccEl = container.querySelector('#n10-acc-val');
+    const hudScoreEl = container.querySelector('#n10-score-val');
+    let lastHudTimeStr = '';
+    let lastHudComboStr = '';
+    let lastHudAccStr = '';
+    let lastHudScoreStr = '';
+    let lastHudPctStr = '';
+
     function updateRhythmHUD(elapsedSec) {
       const totalJudged = hitsPerfect + hitsGreat + hitsGood + hitsMiss;
       const weighted = hitsPerfect * 1 + hitsGreat * 0.75 + hitsGood * 0.5;
       const acc = totalJudged > 0 ? Math.round((weighted / totalJudged) * 100) : 100;
 
-      container.querySelector('#n10-time-val').textContent = `${fmtClock(elapsedSec)} / ${fmtClock(selectedDiff.durationSec)}`;
-      container.querySelector('#n10-combo-val').textContent = `${combo}x`;
-      container.querySelector('#n10-acc-val').textContent = `${acc}%`;
-      container.querySelector('#n10-score-val').textContent = score.toLocaleString();
-      progressFill.style.width = `${Math.min(100, (elapsedSec / selectedDiff.durationSec) * 100)}%`;
+      const timeStr = `${fmtClock(elapsedSec)} / ${fmtClock(selectedDiff.durationSec)}`;
+      const comboStr = `${combo}x`;
+      const accStr = `${acc}%`;
+      const scoreStr = score.toLocaleString();
+      const pctStr = `${Math.min(100, (elapsedSec / selectedDiff.durationSec) * 100).toFixed(2)}%`;
+
+      if (hudTimeEl && timeStr !== lastHudTimeStr) { hudTimeEl.textContent = timeStr; lastHudTimeStr = timeStr; }
+      if (hudComboEl && comboStr !== lastHudComboStr) { hudComboEl.textContent = comboStr; lastHudComboStr = comboStr; }
+      if (hudAccEl && accStr !== lastHudAccStr) { hudAccEl.textContent = accStr; lastHudAccStr = accStr; }
+      if (hudScoreEl && scoreStr !== lastHudScoreStr) { hudScoreEl.textContent = scoreStr; lastHudScoreStr = scoreStr; }
+      if (progressFill && pctStr !== lastHudPctStr) { progressFill.style.width = pctStr; lastHudPctStr = pctStr; }
       return acc;
     }
 
@@ -3850,8 +3869,13 @@ One day we won’t need screens or countdowns — we’ll hang real ornaments on
       scheduleHint();
     }
 
-    // Drag-to-swap support on the grid
+    // Drag-to-swap support on the grid (auto-cleans window listeners on unmount)
     const onPointerMove = (e) => {
+      if (!document.body.contains(gridEl)) {
+        window.removeEventListener('pointermove', onPointerMove);
+        window.removeEventListener('pointerup', onPointerUp);
+        return;
+      }
       if (!dragOrigin || busy) return;
       const dx = e.clientX - dragOrigin.x;
       const dy = e.clientY - dragOrigin.y;
@@ -3865,7 +3889,14 @@ One day we won’t need screens or countdowns — we’ll hang real ornaments on
         attemptSwap(from.r, from.c, nr, nc);
       }
     };
-    const onPointerUp = () => { dragOrigin = null; };
+    const onPointerUp = () => {
+      if (!document.body.contains(gridEl)) {
+        window.removeEventListener('pointermove', onPointerMove);
+        window.removeEventListener('pointerup', onPointerUp);
+        return;
+      }
+      dragOrigin = null;
+    };
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
 
@@ -5458,9 +5489,15 @@ One day we won’t need screens or countdowns — we’ll hang real ornaments on
       vx: (Math.random() - 0.5) * 0.5, vy: 0.4 + Math.random() * 0.9
     }));
     let swirlPower = 0;
+    let globeRunning = false;
+    let globeRAF = null;
 
     function renderGlobe() {
-      if (!document.body.contains(gCanvas)) return;
+      if (!globeRunning || !document.body.contains(gCanvas)) {
+        globeRunning = false;
+        globeRAF = null;
+        return;
+      }
       gCtx.clearRect(0, 0, 260, 260);
       swirlPower *= 0.965;
       for (const f of flakes) {
@@ -5482,9 +5519,22 @@ One day we won’t need screens or countdowns — we’ll hang real ornaments on
         gCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
         gCtx.fill();
       }
-      requestAnimationFrame(renderGlobe);
+      globeRAF = requestAnimationFrame(renderGlobe);
     }
-    renderGlobe();
+
+    function startGlobeLoop() {
+      if (globeRunning) return;
+      globeRunning = true;
+      globeRAF = requestAnimationFrame(renderGlobe);
+    }
+
+    function stopGlobeLoop() {
+      globeRunning = false;
+      if (globeRAF) {
+        cancelAnimationFrame(globeRAF);
+        globeRAF = null;
+      }
+    }
 
     let shakes = 0;
     const doShake = () => {
@@ -5501,10 +5551,11 @@ One day we won’t need screens or countdowns — we’ll hang real ornaments on
         container.querySelector('#n14-shake-btn').textContent = shakes < 3
           ? `Shake Snowglobe (${shakes} / 3)`
           : 'All 3 Secrets Unlocked · Shake Again';
-        if (shakes === 3 && localStorage.getItem('n14_snowglobe_1200') !== '1') {
-          localStorage.setItem('n14_snowglobe_1200', '1');
-          awardCoinsOnce('n14_snowglobe_secret3', 1200, 'Node 14: Snowglobe Secret III');
-          statusEl.textContent = 'All 3 Winter Secrets revealed! +1,200 MikeyCoins added to your balance!';
+        if (shakes === 3) {
+          const gotBonus = awardCoinsOnce('n14_snowglobe_secret3', 1200, 'Node 14: Snowglobe Secret III');
+          statusEl.textContent = gotBonus
+            ? 'All 3 Winter Secrets revealed! +1,200 MikeyCoins added to your balance!'
+            : 'All 3 Winter Secrets revealed! (1,200 MikeyCoins already in your balance!)';
         }
       }
     };
@@ -5515,11 +5566,13 @@ One day we won’t need screens or countdowns — we’ll hang real ornaments on
       cabinetEl.style.display = 'none';
       reopenWrapEl.style.display = 'none';
       globeStageEl.classList.remove('hidden');
+      startGlobeLoop();
       playChord([523.25, 659.25, 783.99, 1046.5], 'sine', 0.055);
       statusEl.textContent = 'Shake the Victorian Crystal Snowglobe 3 times to swirl the snow & reveal your secrets!';
     }
 
     function backToCourier() {
+      stopGlobeLoop();
       globeStageEl.classList.add('hidden');
       cabinetEl.style.display = 'grid';
       if (localStorage.getItem('n14_courier_won') === '1') {
@@ -5632,41 +5685,69 @@ One day we won’t need screens or countdowns — we’ll hang real ornaments on
     `;
 
     let picked = false;
+    function revealGiftSelection(idx, isRestore = false) {
+      picked = true;
+      const chosen = prizes[idx];
+      const cards = container.querySelectorAll('.n15-gift-card');
+      const card = cards[idx];
+      if (!card) return;
+
+      card.classList.add('opened', 'chosen');
+      card.querySelector('.n15-cover-label').style.display = 'none';
+      card.querySelector('.n15-cover-sub').style.display = 'none';
+
+      const revealOthers = () => {
+        cards.forEach(other => {
+          const oIdx = parseInt(other.dataset.gift, 10);
+          if (oIdx !== idx) {
+            other.classList.add('opened', 'void');
+            other.querySelector('.n15-cover-label').style.display = 'none';
+            other.querySelector('.n15-cover-sub').style.display = 'none';
+            const tag = other.querySelector('.n15-tag');
+            tag.textContent = 'NOT CHOSEN';
+            tag.style.background = 'rgba(255,255,255,0.08)';
+            tag.style.color = '#9E9388';
+          }
+        });
+        container.querySelector('#n15-status').textContent = `Official Gift Claimed: "${chosen.title}".`;
+      };
+
+      if (isRestore) {
+        revealOthers();
+        return;
+      }
+
+      try { localStorage.setItem('n15_picked_idx', String(idx)); } catch (_) {}
+      const stored = parseInt(localStorage.getItem('pirateUnlocked') || '0', 10);
+      if (stored <= 15) localStorage.setItem('pirateUnlocked', '16');
+
+      playChord([523.25, 659.25, 783.99, 1046.5]);
+      if (chosen.coins > 0) {
+        awardCoinsOnce('n15_coins', chosen.coins, 'Node 15: Wrapped Christmas Present');
+      }
+      container.querySelector('#n15-status').textContent = `You unwrapped: ${chosen.title}! Revealing the other two boxes…`;
+      setTimeout(revealOthers, 800);
+    }
+
     container.querySelectorAll('.n15-gift-card').forEach(card => {
-      card.addEventListener('click', () => {
+      const handlePick = () => {
         if (picked) return;
-        picked = true;
-        const idx = parseInt(card.dataset.gift, 10);
-        const chosen = prizes[idx];
-
-        card.classList.add('opened', 'chosen');
-        card.querySelector('.n15-cover-label').style.display = 'none';
-        card.querySelector('.n15-cover-sub').style.display = 'none';
-        playChord([523.25, 659.25, 783.99, 1046.5]);
-
-        if (chosen.coins > 0) {
-          awardCoinsOnce('n15_coins', chosen.coins, 'Node 15: Wrapped Christmas Present');
-        }
-
-        container.querySelector('#n15-status').textContent = `You unwrapped: ${chosen.title}! Revealing the other two boxes…`;
-
-        setTimeout(() => {
-          container.querySelectorAll('.n15-gift-card').forEach(other => {
-            const oIdx = parseInt(other.dataset.gift, 10);
-            if (oIdx !== idx) {
-              other.classList.add('opened', 'void');
-              other.querySelector('.n15-cover-label').style.display = 'none';
-              other.querySelector('.n15-cover-sub').style.display = 'none';
-              const tag = other.querySelector('.n15-tag');
-              tag.textContent = 'NOT CHOSEN';
-              tag.style.background = 'rgba(255,255,255,0.08)';
-              tag.style.color = '#9E9388';
-            }
-          });
-          container.querySelector('#n15-status').textContent = `Official Gift Claimed: "${chosen.title}".`;
-        }, 800);
+        revealGiftSelection(parseInt(card.dataset.gift, 10), false);
+      };
+      card.addEventListener('click', handlePick);
+      card.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handlePick(); }
       });
     });
+
+    // Restore official claimed gift if previously opened (unless ?preview)
+    const savedPick = localStorage.getItem('n15_picked_idx');
+    if (savedPick !== null && !window.location.search.includes('preview')) {
+      const parsedIdx = parseInt(savedPick, 10);
+      if (!isNaN(parsedIdx) && parsedIdx >= 0 && parsedIdx < prizes.length) {
+        revealGiftSelection(parsedIdx, true);
+      }
+    }
   }
 
   /* ── NODE 16: CHRISTMAS #6 — THE NUTCRACKER'S MIDNIGHT BALLET (DUAL-DANCER MIRROR WALTZ + PLAYBILL PRIZE) ── */
@@ -7163,12 +7244,22 @@ OK so, to finish my little message i just want you to know that i love you more 
   /* ── HOOK INTO NodeEngine.showReward() ── */
   if (window.NodeEngine && typeof window.NodeEngine.showReward === 'function') {
     window.NodeEngine.showReward = function () {
+      const stored = parseInt(localStorage.getItem('pirateUnlocked') || '0', 10);
+      if (nodeIdx >= 0 && stored <= nodeIdx) {
+        localStorage.setItem('pirateUnlocked', String(nodeIdx + 1));
+      }
       if (window.NodeEngine.addMikeyCoins) {
         window.NodeEngine.addMikeyCoins(200, 'Challenge Victory Bonus');
       }
       if (window.NodeEngine.stopMusic) {
         window.NodeEngine.stopMusic();
       }
+      try {
+        const owned = JSON.parse(localStorage.getItem('purchased_shop_items') || '[]');
+        if (owned.includes('item_victory_fanfare')) {
+          playChord([523.25, 659.25, 783.99, 1046.5], 'triangle', 0.075);
+        }
+      } catch (_) {}
       setTimeout(() => {
         launchBespokeRewardTheater();
       }, 650);

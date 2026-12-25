@@ -99,13 +99,19 @@
             color: #4A2511;
             font-weight: bold;
         }
+
+        @media (max-width: 720px) {
+            .clicker-layout { flex-direction: column; gap: 1.25rem; }
+            .points-display { font-size: 2.3rem; }
+            .click-target { font-size: 6rem; }
+        }
     </style>
 </head>
 
 <body data-song="../../songs/Noir Noises (Node 4).mp3" data-song-name="Noir Noises" data-node-index="5"
     data-reward-emoji="❤️" data-reward-title="100,000 Love Points!"
     data-reward-subtitle="Your affection is boundless. The map reveals a darker, riskier path..."
-    data-next-label="Press On →">
+    data-next-label="Read The Lore →">
     <div class="container" style="max-width: 900px;">
         <!-- GAME SECTION -->
         <div id="game-section">
@@ -201,13 +207,14 @@
             // Float text
             const floatText = document.createElement('div');
             floatText.innerText = `+${clickPower}`;
-            floatText.style.position = 'absolute';
+            floatText.style.position = 'fixed';
             floatText.style.left = `${e.clientX}px`;
             floatText.style.top = `${e.clientY - 20}px`;
             floatText.style.color = '#8B0000';
             floatText.style.fontWeight = 'bold';
             floatText.style.fontSize = '1.5rem';
             floatText.style.pointerEvents = 'none';
+            floatText.style.zIndex = '9999';
             floatText.style.transition = 'all 1s ease-out';
             document.body.appendChild(floatText);
 
@@ -234,11 +241,30 @@
             }
         }
 
+        let gameWon = false;
         function winGame() {
-            if (points >= 100000) {
-                NodeEngine.hideGame('#game-section'); NodeEngine.showReward();
+            if (points >= 100000 && !gameWon) {
+                gameWon = true;
+                const current = parseInt(localStorage.getItem('pirateUnlocked') || '0', 10);
+                if (current < 6) localStorage.setItem('pirateUnlocked', '6');
+                NodeEngine.hideGame('#game-section');
+                NodeEngine.showReward();
             }
         }
+
+        window.onRewardContinue = function (_e, overlayEl) {
+            if (overlayEl) overlayEl.classList.remove('active');
+            const gameSec = document.getElementById('game-section');
+            const prizeSec = document.getElementById('prize-section');
+            if (gameSec) gameSec.classList.add('hidden');
+            if (prizeSec) prizeSec.classList.remove('hidden');
+        };
+
+        document.getElementById('continue-btn').addEventListener('click', () => {
+            const current = parseInt(localStorage.getItem('pirateUnlocked') || '0', 10);
+            if (current < 6) localStorage.setItem('pirateUnlocked', '6');
+            window.location.href = '../../index.html?completed=5';
+        });
 
         function updateUI() {
             pointsEl.innerText = Math.floor(points).toLocaleString();
