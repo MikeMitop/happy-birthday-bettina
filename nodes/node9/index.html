@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Node 9 - The Alchemist's Potion Lab</title>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Fredoka:wght@600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/nodes.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --lab-purple: #a855f7;
+            --lab-gold: #ffd700;
+            --lab-blue: #3b82f6;
+            --lab-green: #22c55e;
+            --lab-red: #ef4444;
+            --lab-bg: #090314;
+        }
+
+        body {
+            background: var(--lab-bg);
+            background-image: radial-gradient(circle at 50% 30%, rgba(168, 85, 247, 0.2) 0%, transparent 70%),
+                              radial-gradient(circle at 50% 80%, rgba(255, 215, 0, 0.15) 0%, transparent 70%);
+            color: #ffffff;
+            font-family: 'Press Start 2P', cursive;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        .lab-container {
+            width: 100%;
+            max-width: 900px;
+            background: rgba(15, 7, 28, 0.95);
+            border: 4px solid var(--lab-gold);
+            border-radius: 20px;
+            box-shadow: 0 0 40px rgba(168, 85, 247, 0.4), 0 20px 60px rgba(0,0,0,0.9);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .lab-header {
+            background: linear-gradient(180deg, #2e1065 0%, #0f172a 100%);
+            border-bottom: 3px solid var(--lab-gold);
+            padding: 0.8rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.8rem;
+            color: var(--lab-gold);
+        }
+
+        .lab-stage {
+            width: 100%;
+            height: 480px;
+            background-image: url('../../images/node9-bg.png');
+            background-size: cover;
+            background-position: center;
+            display: grid;
+            grid-template-columns: 1fr 1.3fr;
+            padding: 1.5rem;
+            gap: 1.5rem;
+            position: relative;
+        }
+
+        .recipe-card {
+            background: rgba(15, 23, 42, 0.92);
+            border: 3px solid var(--lab-purple);
+            border-radius: 15px;
+            padding: 1.2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.8);
+        }
+
+        .recipe-title {
+            font-size: 0.75rem;
+            color: var(--lab-gold);
+            text-align: center;
+            border-bottom: 2px solid var(--lab-purple);
+            padding-bottom: 0.5rem;
+        }
+
+        .quest-item {
+            background: rgba(30, 41, 59, 0.8);
+            border: 2px solid #475569;
+            border-radius: 10px;
+            padding: 0.8rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.65rem;
+        }
+
+        .quest-item.done {
+            border-color: var(--lab-green);
+            background: rgba(34, 197, 94, 0.2);
+            color: #4ade80;
+        }
+
+        .grid-wrapper {
+            background: rgba(15, 23, 42, 0.92);
+            border: 3px solid var(--lab-gold);
+            border-radius: 15px;
+            padding: 1rem;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            grid-template-rows: repeat(4, 1fr);
+            gap: 0.6rem;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.8);
+        }
+
+        .flask-cell {
+            background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+            border: 2px solid #475569;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            user-select: none;
+        }
+
+        .flask-cell:hover {
+            border-color: var(--lab-gold);
+            transform: scale(1.05);
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.4);
+        }
+
+        .flask-cell.selected {
+            border-color: #38bdf8;
+            box-shadow: 0 0 25px #38bdf8;
+            transform: scale(1.1);
+        }
+
+        .lab-footer {
+            background: #090314;
+            border-top: 3px solid var(--lab-gold);
+            padding: 1rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.7rem;
+            color: #cbd5e1;
+        }
+    </style>
+    <link rel="stylesheet" href="../../css/rewards-arc2.css">
+</head>
+<body
+  data-song="../../songs/On The High Seas (Main Map Song).mp3"
+  data-song-name="Alchemist Laboratory"
+  data-node-index="9"
+  data-reward-emoji="🗝️"
+  data-reward-title="The Secret Hollow Unlocked!"
+  data-reward-subtitle="You crafted all 3 potion recipes and mastered the Alchemist Lab!"
+  data-next-label="Continue to Node 10 →"
+>
+    <div class="lab-container" id="game-section">
+        <!-- HEADER -->
+        <div class="lab-header">
+            <div>🧪 NODE 9: ALCHEMIST POTION LAB</div>
+            <div>STATUS: CRAFTING IN PROGRESS</div>
+        </div>
+
+        <!-- STAGE ARENA -->
+        <div class="lab-stage">
+            <div class="recipe-card">
+                <div class="recipe-title">📜 ACTIVE RECIPES</div>
+                <div class="quest-item" id="quest-0">
+                    <span>🧪 Ruby Elixirs</span>
+                    <span id="q0-val">0 / 4</span>
+                </div>
+                <div class="quest-item" id="quest-1">
+                    <span>💧 Sapphire Flasks</span>
+                    <span id="q1-val">0 / 4</span>
+                </div>
+                <div class="quest-item" id="quest-2">
+                    <span>☀️ Solar Essence</span>
+                    <span id="q2-val">0 / 3</span>
+                </div>
+                <div style="font-size:0.6rem; color:#94a3b8; margin-top:auto; text-align:center;">
+                    Click two adjacent flasks to swap and match 3+!
+                </div>
+            </div>
+
+            <div class="grid-wrapper" id="potion-grid">
+                <!-- 16 Cells generated by JS -->
+            </div>
+        </div>
+
+        <!-- FOOTER -->
+        <div class="lab-footer">
+            <div>🧩 Match 3 or more of the same potion to brew!</div>
+            <div style="display:flex; gap:0.6rem;">
+                <button class="btn-start" style="background:#9333ea; border-color:#c084fc; color:#fff; padding:0.6rem 1rem; border-radius:8px; cursor:pointer; font-family:'Press Start 2P';" onclick="openAdvancements()">🏆 ADVANCEMENTS</button>
+                <button class="btn-start" style="background:#a855f7; border-color:#d8b4fe; color:#fff; padding:0.6rem 1rem; border-radius:8px; cursor:pointer; font-family:'Press Start 2P';" onclick="shuffleGrid()">SHUFFLE GRID 🔄</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ADVANCEMENTS MODAL -->
+    <div class="modal-overlay" id="advancements-modal">
+        <div class="modal-card">
+            <button class="modal-close-btn" onclick="closeAdvancements()">&times;</button>
+            <div class="modal-title">🏆 Node 9 Advancements</div>
+            <p style="color:#d1b15c; font-size:0.85rem; text-align:center;">Craft all potion recipes and unlock all 5 alchemist badges!</p>
+            <div class="paytable-grid" id="advancements-list" style="margin-top:1rem;">
+                <!-- Generated by JS -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        const POTIONS = [
+            { type: 'ruby', emoji: '🧪' },
+            { type: 'sapphire', emoji: '💧' },
+            { type: 'emerald', emoji: '🍃' },
+            { type: 'amethyst', emoji: '🔮' },
+            { type: 'solar', emoji: '☀️' }
+        ];
+
+        let grid = [];
+        let selectedCell = null;
+        let qProgress = [0, 0, 0];
+        const qTargets = [4, 4, 3];
+
+        function shuffleGrid() {
+            unlockAdvancement('lab_shuffle');
+            initGrid();
+        }
+
+        function initGrid() {
+            grid = [];
+            const gridEl = document.getElementById('potion-grid');
+            gridEl.innerHTML = '';
+
+            for (let i = 0; i < 16; i++) {
+                const p = POTIONS[Math.floor(Math.random() * POTIONS.length)];
+                grid.push({ id: i, type: p.type, emoji: p.emoji });
+
+                const cell = document.createElement('div');
+                cell.className = 'flask-cell';
+                cell.id = `cell-${i}`;
+                cell.textContent = p.emoji;
+                cell.onclick = () => onCellClick(i);
+                gridEl.appendChild(cell);
+            }
+
+            renderGrid();
+        }
+
+        function renderGrid() {
+            grid.forEach((item, i) => {
+                const cell = document.getElementById(`cell-${i}`);
+                cell.textContent = item.emoji;
+                cell.className = 'flask-cell' + (selectedCell === i ? ' selected' : '');
+            });
+        }
+
+        function onCellClick(index) {
+            if (selectedCell === null) {
+                selectedCell = index;
+                renderGrid();
+            } else if (selectedCell === index) {
+                selectedCell = null;
+                renderGrid();
+            } else {
+                const r1 = Math.floor(selectedCell / 4), c1 = selectedCell % 4;
+                const r2 = Math.floor(index / 4), c2 = index % 4;
+                const isAdjacent = (Math.abs(r1 - r2) + Math.abs(c1 - c2)) === 1;
+
+                if (isAdjacent) {
+                    swapCells(selectedCell, index);
+                    selectedCell = null;
+                    checkMatches();
+                } else {
+                    selectedCell = index;
+                    renderGrid();
+                }
+            }
+        }
+
+        function swapCells(i1, i2) {
+            const temp = grid[i1];
+            grid[i1] = grid[i2];
+            grid[i2] = temp;
+            renderGrid();
+        }
+
+        function checkMatches() {
+            let matchedIndices = new Set();
+
+            for (let r = 0; r < 4; r++) {
+                for (let c = 0; c < 2; c++) {
+                    const idx = r * 4 + c;
+                    if (grid[idx].type === grid[idx+1].type && grid[idx].type === grid[idx+2].type) {
+                        matchedIndices.add(idx); matchedIndices.add(idx+1); matchedIndices.add(idx+2);
+                    }
+                }
+            }
+
+            for (let c = 0; c < 4; c++) {
+                for (let r = 0; r < 2; r++) {
+                    const idx = r * 4 + c;
+                    if (grid[idx].type === grid[idx+4].type && grid[idx].type === grid[idx+8].type) {
+                        matchedIndices.add(idx); matchedIndices.add(idx+4); matchedIndices.add(idx+8);
+                    }
+                }
+            }
+
+            if (matchedIndices.size > 0) {
+                matchedIndices.forEach(idx => {
+                    const type = grid[idx].type;
+                    if (type === 'ruby') { qProgress[0]++; unlockAdvancement('lab_ruby'); }
+                    if (type === 'sapphire') { qProgress[1]++; unlockAdvancement('lab_sapphire'); }
+                    if (type === 'solar') { qProgress[2]++; unlockAdvancement('lab_solar'); }
+
+                    const newP = POTIONS[Math.floor(Math.random() * POTIONS.length)];
+                    grid[idx] = { id: idx, type: newP.type, emoji: newP.emoji };
+                });
+
+                updateQuestDisplay();
+                renderGrid();
+
+                if (qProgress[0] >= qTargets[0] && qProgress[1] >= qTargets[1] && qProgress[2] >= qTargets[2]) {
+                    unlockAdvancement('lab_grand');
+                    setTimeout(() => {
+                        NodeEngine.hideGame('#game-section');
+                        NodeEngine.showReward();
+                    }, 500);
+                }
+            }
+        }
+
+        function updateQuestDisplay() {
+            for (let i = 0; i < 3; i++) {
+                const valEl = document.getElementById(`q${i}-val`);
+                const itemEl = document.getElementById(`quest-${i}`);
+                const current = Math.min(qTargets[i], qProgress[i]);
+                valEl.textContent = `${current} / ${qTargets[i]}`;
+                if (current >= qTargets[i]) {
+                    itemEl.classList.add('done');
+                }
+            }
+        }
+
+        /* ── ADVANCEMENTS SYSTEM ── */
+        const NODE9_ADVANCEMENTS = [
+            { id: 'lab_ruby', title: '🧪 Ruby Alchemist', desc: 'Brew Ruby Elixirs' },
+            { id: 'lab_sapphire', title: '💧 Sapphire Alchemist', desc: 'Brew Sapphire Flasks' },
+            { id: 'lab_solar', title: '☀️ Solar Master', desc: 'Brew Solar Essences' },
+            { id: 'lab_shuffle', title: '🔄 Master Shuffler', desc: 'Shuffle the potion grid' },
+            { id: 'lab_grand', title: '🔮 Grand Alchemist', desc: 'Craft all lab recipes' }
+        ];
+
+        function openAdvancements() {
+            renderAdvancements();
+            document.getElementById('advancements-modal').classList.add('active');
+        }
+
+        function closeAdvancements() {
+            document.getElementById('advancements-modal').classList.remove('active');
+        }
+
+        function unlockAdvancement(id) {
+            const adv = NODE9_ADVANCEMENTS.find(a => a.id === id);
+            if (adv && window.NodeEngine && window.NodeEngine.unlockAchievement) {
+                const icon = adv.title.split(' ')[0];
+                window.NodeEngine.unlockAchievement(9, adv.id, adv.title, adv.desc, icon);
+            }
+        }
+
+        function renderAdvancements() {
+            const listEl = document.getElementById('advancements-list');
+            if (!listEl) return;
+            const unlocked = JSON.parse(localStorage.getItem('node9_advancements') || '[]');
+
+            listEl.innerHTML = NODE9_ADVANCEMENTS.map(adv => {
+                const isDone = unlocked.includes(adv.id);
+                return `
+                    <div class="pay-item" style="${isDone ? 'border-color:#00ff88; background:rgba(0,255,136,0.15);' : 'opacity:0.6;'}">
+                        <span class="pay-icon">${isDone ? '✅' : '🔒'}</span>
+                        <div class="pay-info">
+                            <strong style="color:${isDone ? '#00ff88' : '#cbd5e1'}">${adv.title}</strong>
+                            <span style="font-size:0.75rem; color:#94a3b8;">${adv.desc}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        window.onKeepExploring = function() {
+            initGrid();
+        };
+
+        initGrid();
+    </script>
+
+<script src="../../js/node-engine.js"></script>
+<script src="../../js/rewards-arc2.js"></script>
+</body>
+</html>

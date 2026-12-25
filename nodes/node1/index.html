@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Node 1 — Whack-a-Mole</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Nunito:wght@400;700&family=IM+Fell+English:ital@1&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="../../css/nodes.css">
+  <style>
+    /* Playful Arcade Theme overrides */
+    body {
+      background: radial-gradient(circle at top, #86efac 0%, #22c55e 100%) !important;
+      background-image: none !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      overflow-x: hidden;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .container {
+      background: rgba(255, 255, 255, 0.9) !important;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2), 0 0 0 15px rgba(255, 255, 255, 0.4) !important;
+      border-radius: 30px !important;
+      transition: filter 0.5s, transform 0.5s;
+    }
+
+    /* Fainting Animation */
+    @keyframes faint {
+      0% {
+        filter: blur(0) grayscale(0);
+        transform: rotate(0) scale(1) translateY(0);
+        opacity: 1;
+      }
+
+      100% {
+        filter: blur(10px) grayscale(100%);
+        transform: rotate(-10deg) scale(1.1) translateY(20vh);
+        opacity: 0;
+      }
+    }
+
+    body.fainting .container {
+      animation: faint 2.5s cubic-bezier(0.55, 0.085, 0.68, 0.53) forwards;
+    }
+
+    /* Diff Menu */
+    .diff-btn {
+      display: block;
+      width: 100%;
+      margin: 10px 0;
+      padding: 1rem;
+      border: none;
+      border-radius: 12px;
+      font-size: 1.2rem;
+      font-family: 'Fredoka', sans-serif;
+      cursor: pointer;
+      transition: all 0.2s;
+      color: white;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .btn-easy {
+      background: #3b82f6;
+      box-shadow: 0 5px 0 #2563eb;
+    }
+
+    .btn-normal {
+      background: #10b981;
+      box-shadow: 0 5px 0 #059669;
+    }
+
+    .btn-hard {
+      background: #f59e0b;
+      box-shadow: 0 5px 0 #d97706;
+    }
+
+    .btn-impossible {
+      background: #ef4444;
+      box-shadow: 0 5px 0 #dc2626;
+    }
+
+    .diff-btn:hover {
+      transform: translateY(2px);
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.2);
+      filter: brightness(1.1);
+    }
+
+    /* Game Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 100px);
+      gap: 15px;
+      margin: 2rem auto;
+      width: max-content;
+    }
+
+    .hole {
+      width: 100px;
+      height: 100px;
+      background: radial-gradient(circle, #5c4033 0%, #3a2318 100%);
+      border-radius: 50%;
+      border: 4px solid #78350f;
+      position: relative;
+      overflow: hidden;
+      box-shadow: inset 0 15px 25px rgba(0, 0, 0, 0.9), 0 5px 10px rgba(0, 0, 0, 0.3);
+    }
+
+    .mole {
+      width: 80px;
+      height: 100px;
+      position: absolute;
+      bottom: -110px;
+      left: 6px;
+      transition: bottom 0.2s ease-out;
+      cursor: crosshair;
+      user-select: none;
+      pointer-events: none;
+    }
+
+    .mole.up {
+      bottom: -10px;
+      pointer-events: auto;
+    }
+
+    .stats {
+      display: flex;
+      justify-content: space-around;
+      margin-top: 1rem;
+      font-size: 1.8rem;
+      font-weight: bold;
+      font-family: 'Fredoka';
+      color: #b45309;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Lose Section */
+    #lose-section {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.9);
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+      opacity: 0;
+      transition: opacity 1s;
+    }
+
+    #lose-section.visible {
+      display: flex;
+      opacity: 1;
+    }
+
+    #lose-section h1 {
+      color: #ef4444;
+      font-size: 4rem;
+      text-shadow: 0 0 20px rgba(239, 68, 68, 0.6);
+    }
+
+    .lose-btns {
+      display: flex;
+      gap: 1rem;
+      margin-top: 2rem;
+    }
+
+    /* Chest Section */
+    #chest-section {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem;
+      background: #0c0a09;
+      border-radius: 20px;
+      box-shadow: 0 0 50px rgba(0, 0, 0, 0.5);
+    }
+
+    .chest-container {
+      position: relative;
+      cursor: pointer;
+      width: 250px;
+      height: 250px;
+      transition: transform 0.3s;
+      margin-bottom: 2rem;
+    }
+
+    .chest-container:hover {
+      transform: scale(1.1);
+    }
+
+    .chest-svg {
+      width: 100%;
+      height: 100%;
+      filter: drop-shadow(0 0 20px rgba(202, 138, 4, 0.6));
+    }
+
+    .chest-lid-group {
+      transition: transform 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transform-origin: center 45px;
+    }
+
+    .chest-container.opening .chest-lid-group {
+      transform: translateY(-10px) rotate(-110deg);
+    }
+
+    /* Envelope Section */
+    #envelope-section {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem;
+      background: #fff8eb;
+      border-radius: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
+    }
+
+    .envelope-container {
+      cursor: pointer;
+      position: relative;
+      width: 350px;
+      height: 250px;
+      background: #e2e8f0;
+      border-radius: 4px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+      margin-bottom: 2rem;
+      transition: transform 0.3s;
+    }
+
+    .envelope-container:hover {
+      transform: translateY(-5px);
+    }
+
+    .env-flap {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 0;
+      height: 0;
+      border-left: 175px solid transparent;
+      border-right: 175px solid transparent;
+      border-top: 140px solid #cbd5e1;
+      transform-origin: top;
+      transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+      z-index: 3;
+    }
+
+    .env-body {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, #f1f5f9, #e2e8f0);
+      z-index: 1;
+      border-radius: 4px;
+    }
+
+    .env-letter {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      right: 10px;
+      height: 200px;
+      background: white;
+      z-index: 2;
+      border: 1px solid #e2e8f0;
+      transition: transform 0.8s, opacity 0.5s;
+    }
+
+    .envelope-container.opening .env-flap {
+      transform: rotateX(180deg);
+      z-index: 1;
+    }
+
+    .envelope-container.opening .env-letter {
+      transform: translateY(-160px);
+      z-index: 4;
+    }
+
+    /* Letter Section */
+    #letter-section {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      max-width: 800px;
+      width: 90%;
+      background: #fffcf5;
+      border-radius: 12px;
+      padding: 3rem;
+      margin: 2rem 0;
+      box-shadow: 0 15px 40px rgba(0, 0, 0, 0.1);
+      text-align: left;
+    }
+
+    #letter-section h2 {
+      font-family: 'IM Fell English', serif;
+      font-size: 3.5rem;
+      color: #8b0000;
+      text-align: center;
+      margin-top: 0;
+    }
+
+    .letter-text {
+      font-family: 'Nunito', sans-serif;
+      font-size: 1.25rem;
+      line-height: 1.8;
+      color: #4a2e1b;
+      margin-top: 1.5rem;
+      white-space: pre-wrap;
+      width: 100%;
+    }
+
+    /* Photo Grid & Memory Cards */
+    .photo-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1.8rem;
+      margin-top: 3rem;
+      width: 100%;
+    }
+
+    .photo-card {
+      position: relative;
+      cursor: pointer;
+      background: #ffffff;
+      padding: 10px 10px 14px 10px;
+      border-radius: 12px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.12), 0 2px 5px rgba(0, 0, 0, 0.06);
+      transform: rotate(-2deg);
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.35s ease;
+      overflow: hidden;
+      outline: none;
+    }
+
+    .photo-card:nth-child(even) {
+      transform: rotate(2deg);
+    }
+
+    .photo-card:hover,
+    .photo-card:focus-visible {
+      transform: scale(1.04) rotate(0deg) translateY(-6px);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.22), 0 0 25px rgba(202, 138, 4, 0.25);
+      z-index: 10;
+    }
+
+    .photo-card img {
+      width: 100%;
+      aspect-ratio: 9/16;
+      object-fit: cover;
+      border-radius: 8px;
+      display: block;
+      transition: filter 0.3s;
+    }
+
+    .photo-card:nth-child(4) img {
+      object-position: 70% center;
+    }
+
+    .photo-card:hover img {
+      filter: brightness(1.03);
+    }
+
+    .photo-card-hint {
+      position: absolute;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(12px);
+      background: rgba(28, 25, 23, 0.88);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      color: #facc15;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 500;
+      padding: 6px 16px;
+      border-radius: 20px;
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      white-space: nowrap;
+    }
+
+    .photo-card:hover .photo-card-hint,
+    .photo-card:focus-visible .photo-card-hint {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Memory Note Modal */
+    .memory-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 3000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .memory-modal.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .memory-modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(12, 10, 9, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .memory-card {
+      position: relative;
+      z-index: 10;
+      max-width: 680px;
+      width: 100%;
+      background: linear-gradient(145deg, #fffdf8 0%, #fef7ee 100%);
+      border-radius: 24px;
+      padding: 2.2rem 2.4rem;
+      border: 1.5px solid rgba(202, 138, 4, 0.4);
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.35), 0 0 40px rgba(202, 138, 4, 0.15);
+      transform: scale(0.92) translateY(20px);
+      transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      box-sizing: border-box;
+    }
+
+    .memory-modal.active .memory-card {
+      transform: scale(1) translateY(0);
+    }
+
+    .memory-close-btn {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: rgba(120, 53, 15, 0.08);
+      border: none;
+      color: #78350f;
+      font-size: 1.2rem;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .memory-close-btn:hover {
+      background: #8b0000;
+      color: white;
+      transform: rotate(90deg) scale(1.08);
+    }
+
+    .memory-tag-badge {
+      display: inline-block;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 0.85rem;
+      color: #854d0e;
+      background: rgba(250, 204, 21, 0.25);
+      border: 1px solid rgba(202, 138, 4, 0.3);
+      padding: 4px 12px;
+      border-radius: 20px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 0.5rem;
+    }
+
+    .memory-modal-title {
+      font-family: 'IM Fell English', serif;
+      font-size: 2.3rem;
+      color: #8b0000;
+      margin: 0 0 1.2rem 0;
+      line-height: 1.15;
+    }
+
+    .memory-content-layout {
+      display: flex;
+      gap: 1.8rem;
+      align-items: center;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .memory-content-layout.switching {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+
+    .memory-preview-polaroid {
+      width: 190px;
+      min-width: 190px;
+      background: white;
+      padding: 8px 8px 12px 8px;
+      border-radius: 10px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+      transform: rotate(-2deg);
+      transition: transform 0.3s ease;
+    }
+
+    .memory-preview-polaroid:hover {
+      transform: rotate(0deg) scale(1.03);
+    }
+
+    .memory-preview-img {
+      width: 100%;
+      aspect-ratio: 9/16;
+      max-height: 270px;
+      object-fit: cover;
+      border-radius: 6px;
+      display: block;
+    }
+
+    .memory-details-wrap {
+      flex: 1;
+    }
+
+    .memory-subtitle {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.05rem;
+      color: #ca8a04;
+      font-weight: 600;
+      margin: 0 0 0.8rem 0;
+    }
+
+    .memory-text {
+      font-family: 'Nunito', sans-serif;
+      font-size: 1.12rem;
+      line-height: 1.75;
+      color: #4a2e1b;
+      margin: 0;
+      white-space: pre-wrap;
+    }
+
+    .memory-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 1.8rem;
+      padding-top: 1.2rem;
+      border-top: 1px dashed rgba(202, 138, 4, 0.35);
+    }
+
+    .memory-nav-btn {
+      background: none;
+      border: 1px solid rgba(202, 138, 4, 0.4);
+      color: #78350f;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 0.95rem;
+      padding: 0.5rem 1.1rem;
+      border-radius: 20px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .memory-nav-btn:hover {
+      background: #ca8a04;
+      color: white;
+      border-color: #ca8a04;
+      transform: translateY(-2px);
+    }
+
+    .memory-indicators {
+      display: flex;
+      gap: 8px;
+    }
+
+    .memory-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #cbd5e1;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .memory-dot.active {
+      background: #ca8a04;
+      transform: scale(1.3);
+    }
+
+    .memory-dot:hover:not(.active) {
+      background: #94a3b8;
+    }
+
+    @media (max-width: 650px) {
+      .photo-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .memory-card {
+        padding: 1.5rem;
+        max-height: 90vh;
+        overflow-y: auto;
+      }
+
+      .memory-content-layout {
+        flex-direction: column;
+        text-align: center;
+      }
+
+      .memory-preview-polaroid {
+        width: 140px;
+        min-width: 140px;
+        transform: rotate(0);
+      }
+
+      .memory-modal-title {
+        font-size: 1.8rem;
+      }
+
+      .memory-text {
+        font-size: 1rem;
+      }
+    }
+
+    /* Enhanced Toast Notification */
+    .toast-notification {
+      position: fixed;
+      top: 30px;
+      right: 30px;
+      background: linear-gradient(90deg, #1c1917, #292524, #1c1917);
+      background-size: 200% auto;
+      border-left: 6px solid #facc15;
+      color: #fafaf9;
+      padding: 1.2rem 2rem;
+      border-radius: 8px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.8);
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.2rem;
+      font-weight: 600;
+      z-index: 9999;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .toast-notification.show {
+      opacity: 1;
+      animation: bounceInRight 0.8s cubic-bezier(0.215, 0.61, 0.355, 1) forwards, shimmerBg 3s linear infinite;
+    }
+
+    .toast-notification.hide {
+      animation: fadeOutUp 0.8s ease forwards;
+    }
+
+    @keyframes bounceInRight {
+      0% {
+        transform: translateX(300px);
+        opacity: 0;
+      }
+
+      60% {
+        transform: translateX(-20px);
+        opacity: 1;
+      }
+
+      80% {
+        transform: translateX(10px);
+      }
+
+      100% {
+        transform: translateX(0);
+        opacity: 1;
+      }
+    }
+
+    @keyframes fadeOutUp {
+      from {
+        transform: translateY(0);
+        opacity: 1;
+      }
+
+      to {
+        transform: translateY(-50px);
+        opacity: 0;
+      }
+    }
+
+    @keyframes shimmerBg {
+      to {
+        background-position: 200% center;
+      }
+    }
+  </style>
+</head>
+
+<body data-song="../../songs/The Ringmaster (Node 1).mp3" data-song-name="The Ringmaster" data-node-index="1"
+  data-reward-emoji="🐹" data-reward-title="Whack Champion!"
+  data-reward-subtitle="20 moles down! Your aim is as sharp as your heart." data-next-label="Continue to open ur prize">
+
+  <!-- Main Game UI -->
+  <div class="container" id="main-container">
+
+    <!-- Difficulty Selection -->
+    <div id="diff-section">
+      <h1>Whack-a-Mole</h1>
+      <p>Select your difficulty. Hit 20 moles to win!</p>
+      <button class="diff-btn btn-easy" data-diff="easy">Easy (60s, Slow)</button>
+      <button class="diff-btn btn-normal" data-diff="normal">Normal (40s, Regular)</button>
+      <button class="diff-btn btn-hard" data-diff="hard">Hard (30s, Gets Faster)</button>
+      <button class="diff-btn btn-impossible" data-diff="impossible">Impossible (15s, Extreme)</button>
+    </div>
+
+    <!-- Game -->
+    <div id="game-section" class="hidden">
+      <div class="stats">
+        <span>Score: <span id="score">0</span>/20</span>
+        <span>Time: <span id="time">30</span>s</span>
+      </div>
+      <div class="grid" id="grid">
+        <div class="hole"><img src="../../images/Mole.png" class="mole" id="mole-0" draggable="false"></div>
+        <div class="hole"><img src="../../images/Mole.png" class="mole" id="mole-1" draggable="false"></div>
+        <div class="hole"><img src="../../images/Mole.png" class="mole" id="mole-2" draggable="false"></div>
+        <div class="hole"><img src="../../images/Mole.png" class="mole" id="mole-3" draggable="false"></div>
+        <div class="hole"><img src="../../images/Mole.png" class="mole" id="mole-4" draggable="false"></div>
+        <div class="hole"><img src="../../images/Mole.png" class="mole" id="mole-5" draggable="false"></div>
+        <div class="hole"><img src="../../images/Mole.png" class="mole" id="mole-6" draggable="false"></div>
+        <div class="hole"><img src="../../images/Mole.png" class="mole" id="mole-7" draggable="false"></div>
+        <div class="hole"><img src="../../images/Mole.png" class="mole" id="mole-8" draggable="false"></div>
+      </div>
+    </div>
+
+  </div>
+
+
+  <!-- Prize Sequencers (No .hidden class here, they are display:none in CSS) -->
+
+  <div id="chest-section">
+    <h1 style="color:#ca8a04;">Your Prize Awaits...</h1>
+    <div class="chest-container" id="the-chest">
+      <svg viewBox="0 0 100 100" class="chest-svg">
+        <path d="M 10 45 L 90 45 L 85 90 L 15 90 Z" fill="#8b0000" stroke="#ca8a04" stroke-width="2" />
+        <rect x="25" y="45" width="5" height="45" fill="#ca8a04" />
+        <rect x="70" y="45" width="5" height="45" fill="#ca8a04" />
+        <rect x="15" y="80" width="70" height="5" fill="#ca8a04" />
+        <g class="chest-lid-group">
+          <path d="M 10 45 Q 50 5 90 45 Z" fill="#8b0000" stroke="#ca8a04" stroke-width="2" />
+          <path d="M 10 45 Q 50 15 90 45 Z" fill="none" stroke="#facc15" stroke-width="1" opacity="0.5" />
+          <rect x="25" y="25" width="5" height="20" fill="#ca8a04" />
+          <rect x="70" y="25" width="5" height="20" fill="#ca8a04" />
+        </g>
+        <rect x="40" y="38" width="20" height="15" rx="3" fill="#1c1917" stroke="#ca8a04" stroke-width="2" />
+        <circle cx="50" cy="46" r="3" fill="#facc15" />
+      </svg>
+    </div>
+    <p style="color:#facc15; font-style:italic; font-size:1.5rem;">Click to open</p>
+  </div>
+
+  <div id="envelope-section">
+    <h1 style="color:#4a2e1b; font-size:2.5rem; margin-bottom: 2rem;">A message for you</h1>
+    <div class="envelope-container" id="the-envelope">
+      <div class="env-body"></div>
+      <div class="env-letter">
+        <div style="padding:20px; font-family:'IM Fell English'; color:#8b0000; text-align:center; font-size:1.5rem;">
+          Happy Birthday...</div>
+      </div>
+      <div class="env-flap"></div>
+    </div>
+    <p style="color:#78350f; font-style:italic; font-size:1.5rem; margin-top:2rem;">Click to read</p>
+  </div>
+
+  <div id="letter-section">
+    <h2>Happy Birthday, Bettina</h2>
+    <div class="letter-text">
+      THello Bettina, this is the beggining of this whole adventure which took me so long to prepare, i'll be probably
+      delayed because i've got a lot of problems with the design and more stuff, but i hope it's worth it.
+
+      First, i want to tell u that i love sharing time with you and to me means a lot to live at ur side a new bday of
+      u, because it's basically a year i've been in ur life hehe, thank u so much for staying with me even when i'm
+      silly and dumb, but this is the beggining so i don't want to get this long af. I love u mwah
+    </div>
+
+    <div class="photo-grid">
+      <div class="photo-card" data-memory-index="0" role="button" tabindex="0" aria-label="Open Memory 1 note">
+        <img src="../../images/Node0Memory1.jpg" alt="Memory 1">
+        <div class="photo-card-hint">💌 Tap to read note</div>
+      </div>
+      <div class="photo-card" data-memory-index="1" role="button" tabindex="0" aria-label="Open Memory 2 note">
+        <img src="../../images/Node0Memory2.jpg" alt="Memory 2">
+        <div class="photo-card-hint">💌 Tap to read note</div>
+      </div>
+      <div class="photo-card" data-memory-index="2" role="button" tabindex="0" aria-label="Open Memory 3 note">
+        <img src="../../images/Node0Memory3.jpg" alt="Memory 3">
+        <div class="photo-card-hint">💌 Tap to read note</div>
+      </div>
+      <div class="photo-card" data-memory-index="3" role="button" tabindex="0" aria-label="Open Memory 4 note">
+        <img src="../../images/Node0Memory4.jpg" alt="Memory 4">
+        <div class="photo-card-hint">💌 Tap to read note</div>
+      </div>
+    </div>
+
+    <button class="diff-btn btn-normal" style="margin-top: 4rem; max-width: 400px; padding: 1.5rem;"
+      onclick="window.location.href='../../index.html'">
+      Continue to the map →
+    </button>
+  </div>
+
+  <!-- Memory Note Modal -->
+  <div id="memory-modal" class="memory-modal" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="memory-modal-backdrop" id="memory-backdrop"></div>
+    <div class="memory-card">
+      <button class="memory-close-btn" id="memory-close-btn" aria-label="Close note">✕</button>
+      <div class="memory-tag-badge" id="memory-tag">Memory 1 of 4</div>
+      <h3 class="memory-modal-title" id="memory-title">Memory Title</h3>
+
+      <div class="memory-content-layout" id="memory-content-layout">
+        <div class="memory-preview-polaroid">
+          <img id="memory-modal-img" class="memory-preview-img" src="" alt="Memory photo">
+        </div>
+        <div class="memory-details-wrap">
+          <div class="memory-subtitle" id="memory-subtitle">Subtitle</div>
+          <p class="memory-text" id="memory-desc">Description</p>
+        </div>
+      </div>
+
+      <div class="memory-footer">
+        <button class="memory-nav-btn" id="memory-prev-btn">← Previous</button>
+        <div class="memory-indicators" id="memory-indicators">
+          <span class="memory-dot active" data-idx="0"></span>
+          <span class="memory-dot" data-idx="1"></span>
+          <span class="memory-dot" data-idx="2"></span>
+          <span class="memory-dot" data-idx="3"></span>
+        </div>
+        <button class="memory-nav-btn" id="memory-next-btn">Next →</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Fainting Menu -->
+  <div id="lose-section">
+    <h1>YOU FAINTED...</h1>
+    <p style="color:white; font-size:1.5rem;">The moles overwhelmed you.</p>
+    <div class="lose-btns">
+      <button class="diff-btn btn-easy" onclick="location.reload()" style="width:auto; padding: 1rem 2rem;">Try
+        Again</button>
+      <button class="diff-btn btn-impossible" onclick="window.location.href='../../index.html'"
+        style="width:auto; padding: 1rem 2rem;">Give Up</button>
+    </div>
+  </div>
+
+  <script src="../../js/node-engine.js"></script>
+  <script>
+    let score = 0, time = 30, gameTimer, lastHole = -1;
+    const moles = document.querySelectorAll('.mole');
+    let currentDiff = null;
+
+    const diffConfig = {
+      easy: { time: 60, minSpeed: 800, maxSpeed: 1200, scaleSpeed: false, coins: 10, label: "Easy" },
+      normal: { time: 40, minSpeed: 500, maxSpeed: 800, scaleSpeed: false, coins: 25, label: "Normal" },
+      hard: { time: 30, minSpeed: 400, maxSpeed: 700, scaleSpeed: true, coins: 50, label: "Hard" },
+      impossible: { time: 15, minSpeed: 200, maxSpeed: 400, scaleSpeed: false, coins: 100, label: "Impossible" }
+    };
+
+    document.querySelectorAll('.diff-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const diffKey = e.target.getAttribute('data-diff');
+        if (diffKey && diffConfig[diffKey]) {
+          currentDiff = diffConfig[diffKey];
+          document.getElementById('diff-section').classList.add('hidden');
+          document.getElementById('game-section').classList.remove('hidden');
+          startGame();
+        }
+      });
+    });
+
+    function randomHole() {
+      const idx = Math.floor(Math.random() * 9);
+      return idx === lastHole ? randomHole() : (lastHole = idx, moles[idx]);
+    }
+
+    function peep() {
+      let timeRatio = currentDiff.scaleSpeed ? (time / currentDiff.time) : 1;
+      if (timeRatio < 0.2) timeRatio = 0.2;
+
+      const min = currentDiff.minSpeed * timeRatio;
+      const max = currentDiff.maxSpeed * timeRatio;
+      const t = Math.random() * (max - min) + min;
+
+      const mole = randomHole();
+      mole.classList.add('up');
+      mole.style.transitionDuration = (t * 0.4) + 'ms';
+
+      setTimeout(() => {
+        mole.classList.remove('up');
+        if (time > 0 && score < 20) peep();
+      }, t);
+    }
+
+    function startGame() {
+      score = 0;
+      time = currentDiff.time;
+      document.getElementById('score').textContent = score;
+      document.getElementById('time').textContent = time;
+      peep();
+      gameTimer = setInterval(() => {
+        time--;
+        document.getElementById('time').textContent = time;
+        if (time <= 0 && score < 20) {
+          clearInterval(gameTimer);
+          loseGame();
+        }
+      }, 1000);
+    }
+
+    moles.forEach(mole => mole.addEventListener('mousedown', e => {
+      if (!e.isTrusted || !mole.classList.contains('up')) return;
+      score++;
+      document.getElementById('score').textContent = score;
+      mole.classList.remove('up');
+
+      mole.style.filter = 'brightness(2) contrast(1.5) sepia(1) hue-rotate(-50deg)';
+      setTimeout(() => mole.style.filter = '', 150);
+
+      if (score >= 20) { clearInterval(gameTimer); checkWin(); }
+    }));
+
+    function loseGame() {
+      document.body.classList.add('fainting');
+      setTimeout(() => {
+        document.getElementById('lose-section').classList.add('visible');
+      }, 2500);
+    }
+
+    function checkWin() {
+      NodeEngine.hideGame('#main-container');
+
+      const toast = document.createElement('div');
+      toast.className = 'toast-notification';
+      toast.innerHTML = `🏆 Advancement made: ${currentDiff.label} Mode Conquered! ✨`;
+      document.body.appendChild(toast);
+
+      setTimeout(() => toast.classList.add('show'), 50);
+      setTimeout(() => {
+        toast.classList.remove('show');
+        toast.classList.add('hide');
+        setTimeout(() => toast.remove(), 800);
+      }, 6000);
+
+      // TODO: COINS SYSTEM
+      console.log(`AWARDED ${currentDiff.coins} COINS for beating ${currentDiff.label} mode!`);
+
+      NodeEngine.showReward();
+      overrideRewardButton();
+    }
+
+    function overrideRewardButton() {
+      const btn = document.getElementById('reward-continue-btn');
+      if (btn) {
+        const newBtn = btn.cloneNode(true);
+        btn.parentNode.replaceChild(newBtn, btn);
+
+        newBtn.addEventListener('click', () => {
+          const overlay = document.getElementById('reward-overlay');
+          overlay.style.opacity = '0';
+          setTimeout(() => overlay.remove(), 600);
+
+          document.body.style.setProperty('background', '#0c0a09', 'important');
+
+          const chestSec = document.getElementById('chest-section');
+          chestSec.style.display = 'flex';
+        });
+      } else {
+        setTimeout(overrideRewardButton, 100);
+      }
+    }
+
+    document.getElementById('the-chest').addEventListener('click', function () {
+      if (this.classList.contains('opening')) return;
+      this.classList.add('opening');
+      setTimeout(() => {
+        document.getElementById('chest-section').style.display = 'none';
+        document.getElementById('envelope-section').style.display = 'flex';
+        document.body.style.setProperty('background', '#e2e8f0', 'important');
+      }, 1500);
+    });
+
+    document.getElementById('the-envelope').addEventListener('click', function () {
+      if (this.classList.contains('opening')) return;
+      this.classList.add('opening');
+      setTimeout(() => {
+        document.getElementById('envelope-section').style.display = 'none';
+        document.getElementById('letter-section').style.display = 'flex';
+        document.body.style.setProperty('background', '#f8fafc', 'important');
+      }, 1200);
+    });
+
+    // Memory Notes Logic & Data
+    const memoriesData = [
+      {
+        image: "../../images/Node0Memory1.jpg",
+        objectPosition: "center center",
+        tag: "Memory 1 of 4 • Cute Family",
+        title: "Our Cute Family",
+        subtitle: "Just sharing time with family",
+        text: "I can't believe it's been like a year with Mittino and Mittina, it's insane tbh, but i love smsmsm OUR family."
+      },
+      {
+        image: "../../images/Node0Memory2.jpg",
+        objectPosition: "center center",
+        tag: "Memory 2 of 4 • Learning to Drive",
+        title: "lil bro didn't knew how to drive :skull:",
+        subtitle: "this was ur first time driving",
+        text: "I Think this was u driving randomly, idk if it was while u were learning or if u did this ilegally. but wtv, this must go there for sure"
+      },
+      {
+        image: "../../images/Node0Memory3.jpg",
+        objectPosition: "center center",
+        tag: "Memory 3 of 4 • Tiktoker ",
+        title: "lil bro beggining in tiktok",
+        subtitle: "so cute ngl",
+        text: "lil bro used to do aesthetic tiktoks but somehow i remembered abt this one and had to put this there HAHAHAHAH"
+      },
+      {
+        image: "../../images/Node0Memory4.jpg",
+        objectPosition: "70% center",
+        tag: "Memory 4 of 4 • bettitravel",
+        title: "Just bettina travelling, insane experience",
+        subtitle: "I absolutely LOVE this pic btw",
+        text: "You look so pretty there, it just reflex ur energy, so i added this there because i know u enjoy travelling a lot and it's fun when u tell me about ur experiences ofc "
+      }
+    ];
+
+    let currentMemoryIdx = 0;
+    const memoryModal = document.getElementById('memory-modal');
+    const memoryBackdrop = document.getElementById('memory-backdrop');
+    const memoryCloseBtn = document.getElementById('memory-close-btn');
+    const memoryPrevBtn = document.getElementById('memory-prev-btn');
+    const memoryNextBtn = document.getElementById('memory-next-btn');
+    const memoryContentLayout = document.getElementById('memory-content-layout');
+    const memoryTag = document.getElementById('memory-tag');
+    const memoryTitle = document.getElementById('memory-title');
+    const memorySubtitle = document.getElementById('memory-subtitle');
+    const memoryDesc = document.getElementById('memory-desc');
+    const memoryModalImg = document.getElementById('memory-modal-img');
+    const memoryDots = document.querySelectorAll('.memory-dot');
+
+    function updateMemoryContent(mem) {
+      memoryTag.textContent = mem.tag;
+      memoryTitle.textContent = mem.title;
+      memorySubtitle.textContent = mem.subtitle;
+      memoryDesc.textContent = mem.text;
+      memoryModalImg.src = mem.image;
+      memoryModalImg.style.objectPosition = mem.objectPosition;
+
+      memoryDots.forEach((dot, i) => {
+        dot.classList.toggle('active', i === currentMemoryIdx);
+      });
+    }
+
+    function renderMemory(idx, animate = true) {
+      currentMemoryIdx = (idx + memoriesData.length) % memoriesData.length;
+      const mem = memoriesData[currentMemoryIdx];
+
+      if (animate) {
+        memoryContentLayout.classList.add('switching');
+        setTimeout(() => {
+          updateMemoryContent(mem);
+          memoryContentLayout.classList.remove('switching');
+        }, 160);
+      } else {
+        updateMemoryContent(mem);
+      }
+    }
+
+    function openMemoryModal(idx) {
+      renderMemory(idx, false);
+      memoryModal.classList.add('active');
+      memoryModal.setAttribute('aria-hidden', 'false');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeMemoryModal() {
+      memoryModal.classList.remove('active');
+      memoryModal.setAttribute('aria-hidden', 'true');
+      document.body.style.overflow = '';
+    }
+
+    document.querySelectorAll('.photo-card').forEach(card => {
+      card.addEventListener('click', () => {
+        const idx = parseInt(card.getAttribute('data-memory-index'), 10) || 0;
+        openMemoryModal(idx);
+      });
+      card.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          const idx = parseInt(card.getAttribute('data-memory-index'), 10) || 0;
+          openMemoryModal(idx);
+        }
+      });
+    });
+
+    memoryCloseBtn.addEventListener('click', closeMemoryModal);
+    memoryBackdrop.addEventListener('click', closeMemoryModal);
+
+    memoryPrevBtn.addEventListener('click', () => renderMemory(currentMemoryIdx - 1));
+    memoryNextBtn.addEventListener('click', () => renderMemory(currentMemoryIdx + 1));
+
+    memoryDots.forEach(dot => {
+      dot.addEventListener('click', () => {
+        const idx = parseInt(dot.getAttribute('data-idx'), 10);
+        renderMemory(idx);
+      });
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (!memoryModal.classList.contains('active')) return;
+      if (e.key === 'Escape') closeMemoryModal();
+      if (e.key === 'ArrowLeft') renderMemory(currentMemoryIdx - 1);
+      if (e.key === 'ArrowRight') renderMemory(currentMemoryIdx + 1);
+    });
+  </script>
+</body>
+
+</html>

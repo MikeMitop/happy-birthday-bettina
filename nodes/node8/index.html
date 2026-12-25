@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Node 8 - Tiki Fireball Dodge & Pineapple Catch</title>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Fredoka:wght@600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/nodes.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --tiki-gold: #ffd700;
+            --tiki-red: #ef4444;
+            --tiki-orange: #f97316;
+            --tiki-cyan: #06b6d4;
+            --tiki-purple: #a855f7;
+            --tiki-bg: #090514;
+        }
+
+        body {
+            background: var(--tiki-bg);
+            background-image: radial-gradient(circle at 50% 30%, rgba(249, 115, 22, 0.2) 0%, transparent 70%),
+                              radial-gradient(circle at 50% 80%, rgba(168, 85, 247, 0.15) 0%, transparent 70%);
+            color: #ffffff;
+            font-family: 'Press Start 2P', cursive;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        .game-wrapper {
+            width: 100%;
+            max-width: 900px;
+            background: rgba(15, 10, 30, 0.95);
+            border: 4px solid var(--tiki-gold);
+            border-radius: 20px;
+            box-shadow: 0 0 40px rgba(255, 215, 0, 0.35), 0 20px 60px rgba(0,0,0,0.9);
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Top HUD Bar */
+        .hud-bar {
+            background: linear-gradient(180deg, #1e1b4b 0%, #0f172a 100%);
+            border-bottom: 3px solid var(--tiki-gold);
+            padding: 0.8rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.8rem;
+            color: var(--tiki-gold);
+        }
+
+        .hud-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        /* Canvas Arena Stage */
+        .stage-container {
+            width: 100%;
+            height: 480px;
+            position: relative;
+            background-image: url('../../images/node8-bg.png');
+            background-size: cover;
+            background-position: center;
+            overflow: hidden;
+            cursor: none;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Controls / Instructions Footer */
+        .controls-footer {
+            background: #090514;
+            border-top: 3px solid var(--tiki-gold);
+            padding: 1rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.7rem;
+            color: #cbd5e1;
+        }
+
+        .btn-start {
+            background: linear-gradient(180deg, #f97316 0%, #c2410c 100%);
+            border: 2px solid #fdba74;
+            color: #fff;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 0.8rem;
+            padding: 0.8rem 1.5rem;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 15px rgba(249, 115, 22, 0.4);
+        }
+
+        .btn-adv {
+            background: linear-gradient(180deg, #9333ea 0%, #581c87 100%);
+            border: 2px solid #c084fc;
+            color: #fff;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 0.75rem;
+            padding: 0.7rem 1.2rem;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        /* Shake Animation */
+        .shake { animation: shakeAnim 0.4s ease-in-out; }
+        @keyframes shakeAnim {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-15px) translateY(5px); }
+            40% { transform: translateX(15px) translateY(-5px); }
+            60% { transform: translateX(-10px); }
+            80% { transform: translateX(10px); }
+        }
+    </style>
+    <link rel="stylesheet" href="../../css/rewards-arc2.css">
+</head>
+<body
+  data-song="../../songs/On The High Seas (Main Map Song).mp3"
+  data-song-name="Tiki Fireball Rumble"
+  data-node-index="8"
+  data-reward-emoji="🔥"
+  data-reward-title="Cannibal Cove Cleared!"
+  data-reward-subtitle="You dodged the volcanic flames and gathered 50 Golden Pineapples!"
+  data-next-label="Continue to Node 9 →"
+>
+    <div class="game-wrapper" id="game-section">
+        <!-- HUD HEADER -->
+        <div class="hud-bar">
+            <div class="hud-item">
+                <span>PINEAPPLES:</span>
+                <span id="score-text" style="color:#ffd700;">0 / 50</span>
+            </div>
+            <div class="hud-item">
+                <span>LIVES:</span>
+                <span id="lives-text">❤️❤️❤️</span>
+            </div>
+            <div class="hud-item">
+                <span id="status-badge" style="color:#38bdf8;">READY</span>
+            </div>
+        </div>
+
+        <!-- CANVAS STAGE -->
+        <div class="stage-container" id="stage-container">
+            <canvas id="gameCanvas" width="900" height="480"></canvas>
+        </div>
+
+        <!-- CONTROLS FOOTER -->
+        <div class="controls-footer">
+            <div>🎮 Move: Mouse / Touch / WASD / Arrow Keys</div>
+            <div style="display:flex; gap:0.6rem;">
+                <button class="btn-adv" onclick="openAdvancements()">🏆 Advancements</button>
+                <button class="btn-start" id="start-btn" onclick="startGame()">START GAME 🍍</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ADVANCEMENTS MODAL -->
+    <div class="modal-overlay" id="advancements-modal">
+        <div class="modal-card">
+            <button class="modal-close-btn" onclick="closeAdvancements()">&times;</button>
+            <div class="modal-title">🏆 Node 8 Advancements</div>
+            <p style="color:#d1b15c; font-size:0.85rem; text-align:center;">Master the Tiki Beach Dodge and unlock all 5 achievements!</p>
+            <div class="paytable-grid" id="advancements-list" style="margin-top:1rem;">
+                <!-- Generated by JS -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        /* ── GAME ENGINE ── */
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const stageContainer = document.getElementById('stage-container');
+
+        let isRunning = false;
+        let score = 0;
+        const targetScore = 50; // UPDATED to 50 Pineapples
+        let lives = 3;
+        let freezeTimer = 0;
+
+        // Player Avatar
+        const player = {
+            x: canvas.width / 2,
+            y: canvas.height - 60,
+            radius: 28,
+            speed: 9
+        };
+
+        let objects = [];
+        let particles = [];
+        let animId = null;
+
+        const keys = { left: false, right: false, up: false, down: false };
+
+        function handleMove(e) {
+            const rect = canvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            player.x = Math.max(player.radius, Math.min(canvas.width - player.radius, (clientX - rect.left) * (canvas.width / rect.width)));
+            player.y = Math.max(canvas.height / 2, Math.min(canvas.height - player.radius, (clientY - rect.top) * (canvas.height / rect.height)));
+        }
+
+        stageContainer.addEventListener('mousemove', handleMove);
+        stageContainer.addEventListener('touchmove', handleMove, { passive: true });
+
+        window.addEventListener('keydown', e => {
+            if (e.key === 'ArrowLeft' || e.key === 'a') keys.left = true;
+            if (e.key === 'ArrowRight' || e.key === 'd') keys.right = true;
+            if (e.key === 'ArrowUp' || e.key === 'w') keys.up = true;
+            if (e.key === 'ArrowDown' || e.key === 's') keys.down = true;
+        });
+
+        window.addEventListener('keyup', e => {
+            if (e.key === 'ArrowLeft' || e.key === 'a') keys.left = false;
+            if (e.key === 'ArrowRight' || e.key === 'd') keys.right = false;
+            if (e.key === 'ArrowUp' || e.key === 'w') keys.up = false;
+            if (e.key === 'ArrowDown' || e.key === 's') keys.down = false;
+        });
+
+        function spawnObject() {
+            const rand = Math.random();
+            let type = 'fireball';
+            let emoji = '🔥';
+            
+            // Progressive speed scaling as score increases
+            const speedBoost = (score / 50) * 4.5;
+            let speed = 4 + speedBoost + Math.random() * 3;
+
+            if (rand < 0.45) {
+                type = 'pineapple';
+                emoji = '🍍';
+                speed = 3.5 + speedBoost + Math.random() * 2.5;
+            } else if (rand < 0.55) {
+                type = 'heart';
+                emoji = '💖';
+                speed = 4;
+            } else if (rand < 0.65) {
+                type = 'ice';
+                emoji = '❄️';
+                speed = 4.5;
+            }
+
+            objects.push({
+                x: Math.random() * (canvas.width - 60) + 30,
+                y: -30,
+                radius: 22,
+                speed: speed,
+                type: type,
+                emoji: emoji
+            });
+        }
+
+        function createBurst(x, y, color) {
+            for (let i = 0; i < 12; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 2 + Math.random() * 5;
+                particles.push({
+                    x: x, y: y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    radius: 3 + Math.random() * 4,
+                    color: color,
+                    alpha: 1
+                });
+            }
+        }
+
+        function startGame() {
+            document.getElementById('start-btn').style.display = 'none';
+            score = 0;
+            lives = 3;
+            freezeTimer = 0;
+            objects = [];
+            particles = [];
+            isRunning = true;
+            updateHUD();
+            if (animId) cancelAnimationFrame(animId);
+            gameLoop();
+        }
+
+        function updateHUD() {
+            document.getElementById('score-text').textContent = `${score} / ${targetScore}`;
+            document.getElementById('lives-text').textContent = '❤️'.repeat(lives);
+            const statusEl = document.getElementById('status-badge');
+            if (freezeTimer > 0) {
+                statusEl.textContent = '❄️ FIRE FROZEN!';
+                statusEl.style.color = '#38bdf8';
+            } else {
+                statusEl.textContent = `🔥 INTENSITY: ${Math.round(100 + (score/50)*100)}%`;
+                statusEl.style.color = '#f97316';
+            }
+        }
+
+        let frameCount = 0;
+
+        function gameLoop() {
+            if (!isRunning) return;
+
+            frameCount++;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            if (keys.left) player.x = Math.max(player.radius, player.x - player.speed);
+            if (keys.right) player.x = Math.min(canvas.width - player.radius, player.x + player.speed);
+            if (keys.up) player.y = Math.max(canvas.height / 2, player.y - player.speed);
+            if (keys.down) player.y = Math.min(canvas.height - player.radius, player.y + player.speed);
+
+            if (freezeTimer > 0) {
+                freezeTimer--;
+                if (freezeTimer === 0) updateHUD();
+            }
+
+            // Spawn rate increases with score
+            const spawnInterval = Math.max(15, 30 - Math.floor(score / 3));
+            if (frameCount % spawnInterval === 0) {
+                spawnObject();
+            }
+
+            // Draw Player Shield
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+            ctx.fillStyle = '#f59e0b';
+            ctx.fill();
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = '#ffffff';
+            ctx.stroke();
+
+            ctx.font = '28px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('🛡️', player.x, player.y);
+            ctx.restore();
+
+            // Update & Draw Objects
+            for (let i = objects.length - 1; i >= 0; i--) {
+                const obj = objects[i];
+                const effectiveSpeed = (obj.type === 'fireball' && freezeTimer > 0) ? obj.speed * 0.25 : obj.speed;
+                obj.y += effectiveSpeed;
+
+                ctx.font = '32px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(obj.emoji, obj.x, obj.y);
+
+                const dist = Math.hypot(player.x - obj.x, player.y - obj.y);
+                if (dist < player.radius + obj.radius) {
+                    if (obj.type === 'pineapple') {
+                        score++;
+                        if (score >= 10) unlockAdvancement('tiki_10');
+                        if (score >= 50) unlockAdvancement('tiki_50');
+                        createBurst(obj.x, obj.y, '#ffd700');
+                    } else if (obj.type === 'heart') {
+                        if (lives < 5) lives++;
+                        unlockAdvancement('tiki_heart');
+                        createBurst(obj.x, obj.y, '#f472b6');
+                    } else if (obj.type === 'ice') {
+                        freezeTimer = 240;
+                        unlockAdvancement('tiki_ice');
+                        createBurst(obj.x, obj.y, '#38bdf8');
+                    } else if (obj.type === 'fireball') {
+                        lives--;
+                        stageContainer.classList.add('shake');
+                        setTimeout(() => stageContainer.classList.remove('shake'), 400);
+                        createBurst(obj.x, obj.y, '#ef4444');
+                    }
+
+                    objects.splice(i, 1);
+                    updateHUD();
+
+                    if (score >= targetScore) {
+                        if (lives >= 3) unlockAdvancement('tiki_survivor');
+                        isRunning = false;
+                        setTimeout(() => {
+                            NodeEngine.hideGame('#game-section');
+                            NodeEngine.showReward();
+                        }, 500);
+                        return;
+                    }
+
+                    if (lives <= 0) {
+                        isRunning = false;
+                        alert('Game Over! The fireballs caught you. Try again!');
+                        document.getElementById('start-btn').style.display = 'inline-block';
+                        return;
+                    }
+                    continue;
+                }
+
+                if (obj.y > canvas.height + 40) {
+                    objects.splice(i, 1);
+                }
+            }
+
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx; p.y += p.vy; p.alpha -= 0.03;
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, p.alpha);
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                ctx.fillStyle = p.color;
+                ctx.fill();
+                ctx.restore();
+                if (p.alpha <= 0) particles.splice(i, 1);
+            }
+
+            animId = requestAnimationFrame(gameLoop);
+        }
+
+        /* ── ADVANCEMENTS SYSTEM ── */
+        const NODE8_ADVANCEMENTS = [
+            { id: 'tiki_10', title: '🍍 Pineapple Novice', desc: 'Catch 10 Pineapples' },
+            { id: 'tiki_50', title: '🍍🍍 Pineapple Master', desc: 'Catch 50 Pineapples' },
+            { id: 'tiki_ice', title: '❄️ Ice Freeze', desc: 'Freeze fireballs with an Ice Crystal' },
+            { id: 'tiki_heart', title: '💖 Heart Restorer', desc: 'Restore HP with a Heart Crystal' },
+            { id: 'tiki_survivor', title: '🔥 Tiki Legend', desc: 'Reach 50 Pineapples with 3+ lives left' }
+        ];
+
+        function openAdvancements() {
+            renderAdvancements();
+            document.getElementById('advancements-modal').classList.add('active');
+        }
+
+        function closeAdvancements() {
+            document.getElementById('advancements-modal').classList.remove('active');
+        }
+
+        function unlockAdvancement(id) {
+            const adv = NODE8_ADVANCEMENTS.find(a => a.id === id);
+            if (adv && window.NodeEngine && window.NodeEngine.unlockAchievement) {
+                const icon = adv.title.split(' ')[0];
+                window.NodeEngine.unlockAchievement(8, adv.id, adv.title, adv.desc, icon);
+            }
+        }
+
+        function renderAdvancements() {
+            const listEl = document.getElementById('advancements-list');
+            if (!listEl) return;
+            const unlocked = JSON.parse(localStorage.getItem('node8_advancements') || '[]');
+
+            listEl.innerHTML = NODE8_ADVANCEMENTS.map(adv => {
+                const isDone = unlocked.includes(adv.id);
+                return `
+                    <div class="pay-item" style="${isDone ? 'border-color:#00ff88; background:rgba(0,255,136,0.15);' : 'opacity:0.6;'}">
+                        <span class="pay-icon">${isDone ? '✅' : '🔒'}</span>
+                        <div class="pay-info">
+                            <strong style="color:${isDone ? '#00ff88' : '#cbd5e1'}">${adv.title}</strong>
+                            <span style="font-size:0.75rem; color:#94a3b8;">${adv.desc}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        window.onKeepExploring = function() {
+            document.getElementById('start-btn').style.display = 'inline-block';
+        };
+    </script>
+
+<script src="../../js/node-engine.js"></script>
+<script src="../../js/rewards-arc2.js"></script>
+</body>
+</html>

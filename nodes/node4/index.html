@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Node 4 - Wordle</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Nunito:wght@400;700&family=IM+Fell+English:ital@1&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="../../css/nodes.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        #board {
+            display: grid;
+            grid-template-rows: repeat(6, 1fr);
+            grid-gap: 6px;
+            padding: 10px;
+            box-sizing: border-box;
+            margin: 0 auto;
+            width: 350px;
+        }
+
+        .wordle-row {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            grid-gap: 6px;
+        }
+
+        .tile {
+            border: 2px solid #ccc;
+            font-size: 2rem;
+            font-weight: bold;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            text-transform: uppercase;
+            user-select: none;
+            transition: transform 0.2s, background-color 0.2s, border-color 0.2s;
+            aspect-ratio: 1;
+            background: #fff;
+            border-radius: 6px;
+            color: #1e293b;
+        }
+
+        .tile.present {
+            background-color: #c9b458;
+            color: white;
+            border-color: #c9b458;
+        }
+
+        .tile.correct {
+            background-color: #6aaa64;
+            color: white;
+            border-color: #6aaa64;
+        }
+
+        .tile.absent {
+            background-color: #787c7e;
+            color: white;
+            border-color: #787c7e;
+        }
+
+        .keyboard {
+            margin-top: 1rem;
+        }
+
+        .keyboard-row {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 6px;
+        }
+
+        .key {
+            background-color: #d3d6da;
+            color: #1e293b;
+            padding: 11px 8px;
+            margin: 0 2.5px;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            text-transform: uppercase;
+            flex: 1;
+            max-width: 42px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            user-select: none;
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+
+        .key.large {
+            max-width: 68px;
+            font-size: 0.85rem;
+        }
+
+        .key.correct {
+            background-color: #6aaa64;
+            color: #fff;
+        }
+
+        .key.present {
+            background-color: #c9b458;
+            color: #fff;
+        }
+
+        .key.absent {
+            background-color: #787c7e;
+            color: #fff;
+        }
+
+        .wordle-actions {
+            margin-top: 1rem;
+            display: flex;
+            justify-content: center;
+            gap: 0.75rem;
+        }
+
+        .btn-new-word {
+            background: transparent;
+            border: 2px solid #8B0000;
+            color: #8B0000;
+            font-family: 'Nunito', sans-serif;
+            font-weight: 700;
+            font-size: 0.9rem;
+            padding: 0.45rem 1.1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+
+        .btn-new-word:hover {
+            background: #8B0000;
+            color: #ffffff;
+        }
+
+        /* Prize Styles */
+        .vinyl-player {
+            background: #333;
+            padding: 2rem;
+            border-radius: 50%;
+            width: 150px;
+            height: 150px;
+            margin: 2rem auto;
+            position: relative;
+        }
+
+        .vinyl-record {
+            background: #111;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: spin 2.5s linear infinite;
+            animation-play-state: paused;
+        }
+
+        .vinyl-record.playing {
+            animation-play-state: running;
+        }
+
+        .record-label {
+            background: #F472B6;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.6rem;
+            font-weight: bold;
+            color: white;
+        }
+
+        .now-playing-bar {
+            background: #fff8eb;
+            border: 2px solid #8B0000;
+            border-radius: 0.9rem;
+            padding: 0.75rem 1rem;
+            margin: 0 auto 0.85rem auto;
+            max-width: 420px;
+            text-align: center;
+        }
+
+        .now-playing-title {
+            font-weight: 700;
+            font-size: 0.95rem;
+            color: #8B0000;
+            margin-bottom: 0.45rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .player-controls {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.6rem;
+            margin-bottom: 0.45rem;
+        }
+
+        .player-ctrl-btn {
+            background: #8B0000;
+            color: #fff8eb;
+            border: none;
+            border-radius: 999px;
+            width: 34px;
+            height: 34px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.15s ease, background-color 0.15s ease;
+        }
+
+        .player-ctrl-btn:hover {
+            background: #a51c1c;
+            transform: scale(1.06);
+        }
+
+        .player-progress-row {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.75rem;
+            color: #5c2e00;
+            font-weight: 700;
+        }
+
+        .player-seek {
+            flex: 1;
+            accent-color: #8B0000;
+            cursor: pointer;
+        }
+
+        .tracklist {
+            background: #fff8eb;
+            border: 2px solid #8B0000;
+            padding: 0.75rem;
+            border-radius: 1rem;
+            text-align: left;
+            max-height: 260px;
+            overflow-y: auto;
+            margin: 0 auto 1.25rem auto;
+            max-width: 420px;
+        }
+
+        .track {
+            padding: 0.6rem 0.75rem;
+            border-bottom: 1px solid #e5d5bc;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.75rem;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+
+        .track:hover {
+            background-color: #fcebd0;
+        }
+
+        .track.active {
+            background-color: #8B0000;
+            color: #fff8eb;
+        }
+
+        .track.active .track-artist {
+            color: #fde68a;
+        }
+
+        .track-meta {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .track-name {
+            font-size: 0.92rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .track-artist {
+            font-size: 0.74rem;
+            font-weight: 600;
+            color: #7c4a21;
+        }
+
+        .track-icon {
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+        }
+
+        .track:last-child {
+            border-bottom: none;
+        }
+
+        @keyframes spin {
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <!-- GAME SECTION -->
+        <div id="game-section">
+            <h1>Wordle</h1>
+            <p>Guess the hidden 5-letter word in 6 tries.</p>
+
+            <div id="board"></div>
+
+            <div class="keyboard" id="keyboard">
+                <div class="keyboard-row">
+                    <div class="key" data-key="q">q</div>
+                    <div class="key" data-key="w">w</div>
+                    <div class="key" data-key="e">e</div>
+                    <div class="key" data-key="r">r</div>
+                    <div class="key" data-key="t">t</div>
+                    <div class="key" data-key="y">y</div>
+                    <div class="key" data-key="u">u</div>
+                    <div class="key" data-key="i">i</div>
+                    <div class="key" data-key="o">o</div>
+                    <div class="key" data-key="p">p</div>
+                </div>
+                <div class="keyboard-row">
+                    <div class="key" data-key="a">a</div>
+                    <div class="key" data-key="s">s</div>
+                    <div class="key" data-key="d">d</div>
+                    <div class="key" data-key="f">f</div>
+                    <div class="key" data-key="g">g</div>
+                    <div class="key" data-key="h">h</div>
+                    <div class="key" data-key="j">j</div>
+                    <div class="key" data-key="k">k</div>
+                    <div class="key" data-key="l">l</div>
+                </div>
+                <div class="keyboard-row">
+                    <div class="key large" data-key="enter">ENTER</div>
+                    <div class="key" data-key="z">z</div>
+                    <div class="key" data-key="x">x</div>
+                    <div class="key" data-key="c">c</div>
+                    <div class="key" data-key="v">v</div>
+                    <div class="key" data-key="b">b</div>
+                    <div class="key" data-key="n">n</div>
+                    <div class="key" data-key="m">m</div>
+                    <div class="key large" data-key="backspace">⌫</div>
+                </div>
+            </div>
+
+            <div class="wordle-actions">
+                <button class="btn-new-word" id="new-word-btn" type="button">New Random Word ↻</button>
+            </div>
+        </div>
+
+        <!-- PRIZE SECTION -->
+        <div id="prize-section" class="prize-section hidden">
+            <h2>The Soundtrack</h2>
+
+            <div class="vinyl-player">
+                <div class="vinyl-record" id="vinyl-record">
+                    <div class="record-label">Hits</div>
+                </div>
+            </div>
+
+            <div class="now-playing-bar">
+                <div class="now-playing-title" id="now-playing-title">Select a song to play</div>
+                <div class="player-controls">
+                    <button class="player-ctrl-btn" id="btn-prev-track" type="button" aria-label="Previous song">
+                        <i data-lucide="skip-back" style="width:16px;height:16px;"></i>
+                    </button>
+                    <button class="player-ctrl-btn" id="btn-toggle-play" type="button" aria-label="Play or pause">
+                        <i data-lucide="play" style="width:16px;height:16px;"></i>
+                    </button>
+                    <button class="player-ctrl-btn" id="btn-next-track" type="button" aria-label="Next song">
+                        <i data-lucide="skip-forward" style="width:16px;height:16px;"></i>
+                    </button>
+                </div>
+                <div class="player-progress-row">
+                    <span id="audio-current-time">0:00</span>
+                    <input type="range" id="audio-seek" class="player-seek" min="0" max="100" value="0" step="0.1"
+                        aria-label="Seek audio">
+                    <span id="audio-duration">0:00</span>
+                </div>
+            </div>
+
+            <audio id="soundtrack-audio" preload="metadata"></audio>
+
+            <div class="tracklist" id="tracklist">
+                <!-- Rendered from NODE4_SONGS -->
+            </div>
+
+
+
+            <button class="btn-primary" id="read-story-btn">Read Story</button>
+        </div>
+
+        <!-- STORY SECTION -->
+        <div id="story-section" class="story-section hidden">
+            <p class="story-text">"Not all of those songs are dedicated to u but bunch of them are ofc, hope u like this
+                sort of small playlist."</p>
+            <button class="btn-primary return-btn" id="continue-btn">Continue to Map</button>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        const WORD_BANK = [
+            "OCEAN", "PEARL", "CROWN", "SWORD", "FLAME", "STORM", "GHOST", "MAGIC",
+            "QUEST", "TREAS", "BRAVE", "LIGHT", "NIGHT", "SPARK", "DREAM", "HEART",
+            "SMILE", "WORLD", "SPACE", "FORCE", "BLADE", "REBEL", "PILOT", "ORBIT",
+            "SOLAR", "LUNAR", "COMET", "PRISM", "JEWEL", "VAULT", "ROYAL", "LUCKY",
+            "CHARM", "POWER", "GLORY", "TIGER", "EAGLE", "RAVEN", "SHARK", "CORAL",
+            "BEACH", "WAVES", "CLOUD", "FROST", "EMBER", "ARROW", "TOWER", "ARENA",
+            "CREST", "NOBLE", "VALOR", "SOUND", "MUSIC", "DANCE", "LAUGH", "PEACE"
+        ];
+
+        const maxGuesses = 6;
+        let targetWord = "";
+        let guesses = [[]];
+        let currentGuess = 0;
+        let gameOver = false;
+
+        function pickRandomWord() {
+            const next = WORD_BANK[Math.floor(Math.random() * WORD_BANK.length)];
+            targetWord = next.length === 5 ? next : "OCEAN";
+        }
+
+        function initBoard() {
+            const board = document.getElementById("board");
+            board.innerHTML = "";
+            for (let i = 0; i < maxGuesses; i++) {
+                const row = document.createElement("div");
+                row.className = "wordle-row";
+                for (let j = 0; j < 5; j++) {
+                    const tile = document.createElement("div");
+                    tile.className = "tile";
+                    row.appendChild(tile);
+                }
+                board.appendChild(row);
+            }
+        }
+
+        function resetGame() {
+            pickRandomWord();
+            guesses = [[]];
+            currentGuess = 0;
+            gameOver = false;
+            initBoard();
+            document.querySelectorAll('.key').forEach(k => {
+                k.classList.remove('correct', 'present', 'absent');
+            });
+        }
+
+        resetGame();
+
+        function updateBoard() {
+            const row = document.getElementById("board").children[currentGuess];
+            if (!row) return;
+            for (let i = 0; i < 5; i++) {
+                row.children[i].textContent = guesses[currentGuess][i] || "";
+            }
+        }
+
+        document.querySelectorAll('.key').forEach(keyEl => {
+            keyEl.addEventListener('click', () => {
+                const key = keyEl.getAttribute('data-key');
+                handleKey(key);
+            });
+        });
+
+        document.getElementById('new-word-btn').addEventListener('click', () => {
+            resetGame();
+        });
+
+        document.addEventListener('keydown', (e) => {
+            const key = e.key.toLowerCase();
+            if (key === 'enter' || key === 'backspace' || /^[a-z]$/.test(key)) {
+                handleKey(key);
+            }
+        });
+
+        function handleKey(key) {
+            if (gameOver || currentGuess >= maxGuesses) return;
+            const currentArr = guesses[currentGuess];
+
+            if (key === 'backspace') {
+                currentArr.pop();
+            } else if (key === 'enter') {
+                if (currentArr.length === 5) {
+                    checkGuess();
+                } else {
+                    alert("Not enough letters!");
+                }
+            } else if (currentArr.length < 5 && /^[a-z]$/.test(key)) {
+                currentArr.push(key);
+            }
+            updateBoard();
+        }
+
+        function updateKeyColor(letter, status) {
+            const keyEl = document.querySelector(`.key[data-key="${letter.toLowerCase()}"]`);
+            if (!keyEl) return;
+            if (status === 'correct') {
+                keyEl.classList.remove('present', 'absent');
+                keyEl.classList.add('correct');
+            } else if (status === 'present' && !keyEl.classList.contains('correct')) {
+                keyEl.classList.remove('absent');
+                keyEl.classList.add('present');
+            } else if (status === 'absent' && !keyEl.classList.contains('correct') && !keyEl.classList.contains('present')) {
+                keyEl.classList.add('absent');
+            }
+        }
+
+        function checkGuess() {
+            const row = document.getElementById("board").children[currentGuess];
+            const guessString = guesses[currentGuess].join('').toUpperCase();
+
+            // Authentic duplicate-letter Wordle evaluation
+            const targetChars = targetWord.split('');
+            const guessChars = guessString.split('');
+            const statuses = Array(5).fill('absent');
+            const remainingCounts = {};
+
+            for (let i = 0; i < 5; i++) {
+                if (guessChars[i] === targetChars[i]) {
+                    statuses[i] = 'correct';
+                } else {
+                    remainingCounts[targetChars[i]] = (remainingCounts[targetChars[i]] || 0) + 1;
+                }
+            }
+
+            for (let i = 0; i < 5; i++) {
+                if (statuses[i] !== 'correct') {
+                    const ch = guessChars[i];
+                    if (remainingCounts[ch] > 0) {
+                        statuses[i] = 'present';
+                        remainingCounts[ch]--;
+                    }
+                }
+            }
+
+            for (let i = 0; i < 5; i++) {
+                const tile = row.children[i];
+                tile.classList.add(statuses[i]);
+                updateKeyColor(guessChars[i], statuses[i]);
+            }
+
+            if (guessString === targetWord) {
+                gameOver = true;
+                setTimeout(() => {
+                    document.getElementById('game-section').classList.add('hidden');
+                    document.getElementById('prize-section').classList.remove('hidden');
+                }, 900);
+            } else {
+                currentGuess++;
+                if (currentGuess < maxGuesses) {
+                    guesses.push([]);
+                } else {
+                    gameOver = true;
+                    setTimeout(() => {
+                        alert(`Out of tries! The hidden word was ${targetWord}. Picking a fresh word for you!`);
+                        resetGame();
+                    }, 400);
+                }
+            }
+        }
+
+        /* ── NODE 4 SOUNDTRACK AUDIO PLAYER ── */
+        const NODE4_SONGS = [
+            { title: "1. betty", artist: "Taylor Swift", file: "1-Taylor Swift – betty (Official Lyric Video).mp3" },
+            { title: "2. Love Story (Taylor’s Version)", artist: "Taylor Swift", file: "2-Taylor Swift - Love Story (Taylor’s Version) [Official Lyric Video].mp3" },
+            { title: "3. Heather", artist: "Conan Gray", file: "3-Conan Gray - Heather.mp3" },
+            { title: "4. Sailor Song", artist: "Gigi Perez", file: "4-Gigi Perez - Sailor Song [Official Music Video].mp3" },
+            { title: "5. Iris", artist: "Goo Goo Dolls", file: "5-Goo Goo Dolls – Iris [Official Music Video] [4K Remaster].mp3" },
+            { title: "6. Here Then We're Gone", artist: "Soundtrack", file: "6-Here Then We're Gone.mp3" },
+            { title: "7. MOJABI GHOST", artist: "Tainy, Bad Bunny", file: "7-MOJABI GHOST - Tainy, Bad Bunny.mp3" },
+            { title: "8. Those Eyes", artist: "New West", file: "8-New West - Those Eyes (Chapter 1).mp3" },
+            { title: "9. Meet Me Halfway", artist: "The Black Eyed Peas", file: "9-The Black Eyed Peas - Meet Me Halfway (Official Music Video).mp3" },
+            { title: "10. Espejito, Espejito", artist: "TIMØ", file: "10-TIMØ - Espejito Espejito (Official Video).mp3" }
+        ];
+
+        const audioEl = document.getElementById('soundtrack-audio');
+        const tracklistEl = document.getElementById('tracklist');
+        const vinylRecordEl = document.getElementById('vinyl-record');
+        const nowPlayingTitleEl = document.getElementById('now-playing-title');
+        const btnTogglePlay = document.getElementById('btn-toggle-play');
+        const btnPrevTrack = document.getElementById('btn-prev-track');
+        const btnNextTrack = document.getElementById('btn-next-track');
+        const seekSliderEl = document.getElementById('audio-seek');
+        const currentTimeEl = document.getElementById('audio-current-time');
+        const durationEl = document.getElementById('audio-duration');
+
+        let currentTrackIndex = -1;
+
+        function formatTime(sec) {
+            if (!isFinite(sec) || sec < 0) return "0:00";
+            const m = Math.floor(sec / 60);
+            const s = Math.floor(sec % 60);
+            return `${m}:${s < 10 ? '0' : ''}${s}`;
+        }
+
+        function renderTracklist() {
+            tracklistEl.innerHTML = NODE4_SONGS.map((song, idx) => {
+                const isActive = idx === currentTrackIndex;
+                const isPlaying = isActive && !audioEl.paused;
+                const iconName = isPlaying ? 'pause-circle' : 'play-circle';
+                return `
+                    <div class="track ${isActive ? 'active' : ''}" data-track-index="${idx}">
+                        <div class="track-meta">
+                            <span class="track-name">${song.title}</span>
+                            <span class="track-artist">${song.artist}</span>
+                        </div>
+                        <span class="track-icon"><i data-lucide="${iconName}"></i></span>
+                    </div>
+                `;
+            }).join('');
+
+            tracklistEl.querySelectorAll('.track').forEach(el => {
+                el.addEventListener('click', () => {
+                    const idx = parseInt(el.getAttribute('data-track-index'), 10);
+                    selectTrack(idx);
+                });
+            });
+
+            btnTogglePlay.innerHTML = `<i data-lucide="${audioEl.paused ? 'play' : 'pause'}" style="width:16px;height:16px;"></i>`;
+            vinylRecordEl.classList.toggle('playing', !audioEl.paused);
+            lucide.createIcons();
+        }
+
+        function selectTrack(idx) {
+            if (idx < 0 || idx >= NODE4_SONGS.length) return;
+            if (currentTrackIndex === idx) {
+                if (audioEl.paused) {
+                    audioEl.play().catch(() => { });
+                } else {
+                    audioEl.pause();
+                }
+                renderTracklist();
+                return;
+            }
+
+            currentTrackIndex = idx;
+            const song = NODE4_SONGS[idx];
+            audioEl.src = `../../songs/Node4/${encodeURIComponent(song.file)}`;
+            nowPlayingTitleEl.textContent = `${song.title} — ${song.artist}`;
+            seekSliderEl.value = 0;
+            currentTimeEl.textContent = "0:00";
+            durationEl.textContent = "0:00";
+            audioEl.play().catch(() => { });
+            renderTracklist();
+        }
+
+        btnTogglePlay.addEventListener('click', () => {
+            if (currentTrackIndex === -1) {
+                selectTrack(0);
+            } else if (audioEl.paused) {
+                audioEl.play().catch(() => { });
+                renderTracklist();
+            } else {
+                audioEl.pause();
+                renderTracklist();
+            }
+        });
+
+        btnPrevTrack.addEventListener('click', () => {
+            const nextIdx = currentTrackIndex <= 0 ? NODE4_SONGS.length - 1 : currentTrackIndex - 1;
+            selectTrack(nextIdx);
+        });
+
+        btnNextTrack.addEventListener('click', () => {
+            const nextIdx = (currentTrackIndex + 1) % NODE4_SONGS.length;
+            selectTrack(nextIdx);
+        });
+
+        audioEl.addEventListener('play', renderTracklist);
+        audioEl.addEventListener('pause', renderTracklist);
+
+        audioEl.addEventListener('loadedmetadata', () => {
+            durationEl.textContent = formatTime(audioEl.duration);
+        });
+
+        audioEl.addEventListener('timeupdate', () => {
+            if (isFinite(audioEl.duration) && audioEl.duration > 0) {
+                seekSliderEl.value = (audioEl.currentTime / audioEl.duration) * 100;
+                currentTimeEl.textContent = formatTime(audioEl.currentTime);
+            }
+        });
+
+        audioEl.addEventListener('ended', () => {
+            const nextIdx = (currentTrackIndex + 1) % NODE4_SONGS.length;
+            selectTrack(nextIdx);
+        });
+
+        seekSliderEl.addEventListener('input', () => {
+            if (isFinite(audioEl.duration) && audioEl.duration > 0) {
+                audioEl.currentTime = (parseFloat(seekSliderEl.value) / 100) * audioEl.duration;
+            }
+        });
+
+        renderTracklist();
+
+        document.getElementById('read-story-btn').addEventListener('click', () => {
+            audioEl.pause();
+            document.getElementById('prize-section').classList.add('hidden');
+            document.getElementById('story-section').classList.remove('hidden');
+        });
+
+        document.getElementById('continue-btn').addEventListener('click', () => {
+            audioEl.pause();
+            const current = parseInt(localStorage.getItem('pirateUnlocked')) || 0;
+            if (current < 5) localStorage.setItem('pirateUnlocked', '5');
+            window.location.href = '../../index.html?completed=4';
+        });
+    </script>
+</body>
+
+</html>

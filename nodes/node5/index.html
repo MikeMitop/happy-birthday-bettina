@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Node 5 - Idle Clicker</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Nunito:wght@400;700&family=IM+Fell+English:ital@1&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="../../css/nodes.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .clicker-layout {
+            display: flex;
+            gap: 2rem;
+            margin-top: 2rem;
+            justify-content: space-between;
+            text-align: left;
+        }
+
+        .main-click {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .shop {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.5);
+            padding: 1rem;
+            border-radius: 1rem;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .points-display {
+            font-size: 3rem;
+            font-family: 'Fredoka', sans-serif;
+            color: #8B0000;
+            margin-bottom: 1rem;
+        }
+
+        .click-target {
+            font-size: 8rem;
+            cursor: pointer;
+            user-select: none;
+            transition: transform 0.1s;
+        }
+
+        .click-target:active {
+            transform: scale(0.9);
+        }
+
+        .shop-item {
+            background: #fff;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            border-radius: 0.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .shop-item button {
+            background: #8B0000;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .shop-item button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .shop-item-win {
+            background: #FFD700;
+            border: 2px solid #B8860B;
+        }
+
+        .shop-item-win button {
+            background: #B8860B;
+        }
+
+        .messages {
+            margin-top: 1rem;
+            padding: 1rem;
+            background: #fff8eb;
+            border-radius: 1rem;
+            min-height: 50px;
+            font-style: italic;
+            color: #4A2511;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body data-song="../../songs/Noir Noises (Node 4).mp3" data-song-name="Noir Noises" data-node-index="5"
+    data-reward-emoji="❤️" data-reward-title="100,000 Love Points!"
+    data-reward-subtitle="Your affection is boundless. The map reveals a darker, riskier path..."
+    data-next-label="Press On →">
+    <div class="container" style="max-width: 900px;">
+        <!-- GAME SECTION -->
+        <div id="game-section">
+            <h1>Love Clicker</h1>
+            <p>Click to earn affection. Buy upgrades to get to 100,000!</p>
+
+            <div class="clicker-layout">
+                <div class="main-click">
+                    <div class="points-display" id="points">0</div>
+                    <div style="font-size: 1rem; margin-bottom: 1rem;">Per second: <span id="pps">0</span></div>
+                    <div class="click-target" id="click-target">❤️</div>
+                    <div class="messages" id="message-board">Keep clicking...</div>
+                </div>
+
+                <div class="shop">
+                    <h3>Upgrades</h3>
+
+                    <div class="shop-item">
+                        <div>
+                            <strong>Auto-Pet (+1/sec)</strong><br>
+                            <small>Cost: <span id="cost-1">50</span></small>
+                        </div>
+                        <button id="buy-1"
+                            onclick="buy(1, 50, 1, 0, 'You unlocked a memory: The Tay concert')">Buy</button>
+                    </div>
+
+                    <div class="shop-item">
+                        <div>
+                            <strong>Stronger Love (+5/click)</strong><br>
+                            <small>Cost: <span id="cost-2">500</span></small>
+                        </div>
+                        <button id="buy-2"
+                            onclick="buy(2, 500, 0, 5, 'Message unlocked: You are the best, keep going.')">Buy</button>
+                    </div>
+
+                    <div class="shop-item">
+                        <div>
+                            <strong>Love Letter Factory (+50/sec)</strong><br>
+                            <small>Cost: <span id="cost-3">2000</span></small>
+                        </div>
+                        <button id="buy-3" onclick="buy(3, 2000, 50, 0, 'Secret unlocked: I love you.')">Buy</button>
+                    </div>
+
+                    <div class="shop-item">
+                        <div>
+                            <strong>Time Machine (+1000/sec)</strong><br>
+                            <small>Cost: <span id="cost-4">15000</span></small>
+                        </div>
+                        <button id="buy-4"
+                            onclick="buy(4, 15000, 1000, 0, 'We are going to be together forever.')">Buy</button>
+                    </div>
+
+                    <div class="shop-item shop-item-win">
+                        <div>
+                            <strong>CONTINUE? (The Goal)</strong><br>
+                            <small>Cost: 100,000</small>
+                        </div>
+                        <button id="buy-win" onclick="winGame()">Buy</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PRIZE SECTION -->
+        <div id="prize-section" class="prize-section hidden">
+            <h2>The Lore</h2>
+            <p>You gathered enough affection to unlock the next chapter.</p>
+
+            <p class="story-text"
+                style="text-align: left; background: #fff; padding: 2rem; border-radius: 1rem; border-left: 5px solid #8B0000;">
+                "Was it worth all the time spent in this minigame? HAHAHAHA, well sadly there is not a big gift there or
+                something like that but at least this required some time, didn't it? HAHAHAHAH good luck with the other
+                minigames, i hope they dont take you as long as this one did :P "
+            </p>
+
+            <button class="btn-primary return-btn" id="continue-btn">Continue to Map</button>
+        </div>
+    </div>
+
+    <script>
+        let points = 0;
+        let pointsPerSecond = 0;
+        let clickPower = 1;
+
+        const pointsEl = document.getElementById('points');
+        const ppsEl = document.getElementById('pps');
+        const msgEl = document.getElementById('message-board');
+
+        document.getElementById('click-target').addEventListener('click', (e) => {
+            points += clickPower;
+            updateUI();
+
+            // Float text
+            const floatText = document.createElement('div');
+            floatText.innerText = `+${clickPower}`;
+            floatText.style.position = 'absolute';
+            floatText.style.left = `${e.clientX}px`;
+            floatText.style.top = `${e.clientY - 20}px`;
+            floatText.style.color = '#8B0000';
+            floatText.style.fontWeight = 'bold';
+            floatText.style.fontSize = '1.5rem';
+            floatText.style.pointerEvents = 'none';
+            floatText.style.transition = 'all 1s ease-out';
+            document.body.appendChild(floatText);
+
+            setTimeout(() => {
+                floatText.style.top = `${e.clientY - 100}px`;
+                floatText.style.opacity = 0;
+            }, 10);
+            setTimeout(() => floatText.remove(), 1000);
+        });
+
+        function buy(id, cost, addPps, addClick, msg) {
+            if (points >= cost) {
+                points -= cost;
+                pointsPerSecond += addPps;
+                clickPower += addClick;
+
+                // Increase cost for next time
+                const newCost = Math.floor(cost * 1.5);
+                document.getElementById(`cost-${id}`).innerText = newCost;
+                document.getElementById(`buy-${id}`).setAttribute('onclick', `buy(${id}, ${newCost}, ${addPps}, ${addClick}, '${msg}')`);
+
+                msgEl.innerText = msg;
+                updateUI();
+            }
+        }
+
+        function winGame() {
+            if (points >= 100000) {
+                NodeEngine.hideGame('#game-section'); NodeEngine.showReward();
+            }
+        }
+
+        function updateUI() {
+            pointsEl.innerText = Math.floor(points).toLocaleString();
+            ppsEl.innerText = pointsPerSecond.toLocaleString();
+
+            // Update buttons
+            document.getElementById('buy-1').disabled = points < parseInt(document.getElementById('cost-1').innerText);
+            document.getElementById('buy-2').disabled = points < parseInt(document.getElementById('cost-2').innerText);
+            document.getElementById('buy-3').disabled = points < parseInt(document.getElementById('cost-3').innerText);
+            document.getElementById('buy-4').disabled = points < parseInt(document.getElementById('cost-4').innerText);
+            document.getElementById('buy-win').disabled = points < 100000;
+        }
+
+        // Game loop
+        setInterval(() => {
+            points += pointsPerSecond / 10; // run 10 times a second for smoothness
+            updateUI();
+        }, 100);
+
+        // Redirect handled by NodeEngine overlay
+    </script>
+
+    <script src="../../js/node-engine.js"></script>
+</body>
+
+</html>

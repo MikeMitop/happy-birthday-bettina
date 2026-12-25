@@ -1,0 +1,4441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Node 6 - Sovereign 4x4 Royal Casino Slot Machine</title>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Russo+One&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/nodes.css">
+    <style>
+        :root {
+            --bg-oled: #050103;
+            --bg-cabinet: #120308;
+            --bg-cabinet-deep: #090104;
+            --casino-gold: #ffd700;
+            --casino-gold-mid: #ca8a04;
+            --casino-gold-dark: #854d0e;
+            --casino-gold-light: #fef08a;
+            --casino-crimson: #991b1b;
+            --casino-crimson-bright: #ef4444;
+            --casino-emerald: #10b981;
+            --casino-emerald-bright: #00ff88;
+            --casino-amethyst: #a855f7;
+            --casino-cyan: #06b6d4;
+            --surface-glass: rgba(20, 4, 10, 0.82);
+            --border-gold: rgba(255, 215, 0, 0.42);
+            --border-gold-bright: rgba(255, 215, 0, 0.85);
+            --shadow-cabinet: 0 28px 80px rgba(0, 0, 0, 0.95), 0 0 50px rgba(202, 138, 4, 0.22);
+            --reel-cell-h: 102px;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--bg-oled);
+            background-image:
+                radial-gradient(circle at 50% 0%, rgba(202, 138, 4, 0.22) 0%, transparent 55%),
+                radial-gradient(circle at 15% 40%, rgba(168, 85, 247, 0.14) 0%, transparent 50%),
+                radial-gradient(circle at 85% 40%, rgba(220, 38, 38, 0.14) 0%, transparent 50%),
+                radial-gradient(circle at 50% 100%, rgba(255, 215, 0, 0.12) 0%, transparent 60%),
+                linear-gradient(180deg, #090104 0%, #040002 100%);
+            color: #f8fafc;
+            font-family: 'Chakra Petch', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 1.25rem 0.75rem 5.5rem 0.75rem;
+            overflow-x: hidden;
+        }
+
+        /* Subtle Ambient Carpet Pattern */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                radial-gradient(rgba(255, 215, 0, 0.05) 1px, transparent 1px),
+                radial-gradient(rgba(255, 215, 0, 0.03) 1px, transparent 1px);
+            background-size: 32px 32px;
+            background-position: 0 0, 16px 16px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .svg-icon {
+            width: 18px;
+            height: 18px;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            fill: none;
+            flex-shrink: 0;
+        }
+
+        /* ─── CASINO CABINET OUTER WRAPPER ─── */
+        .casino-wrapper {
+            width: 100%;
+            max-width: 960px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            z-index: 2;
+        }
+
+        /* ─── PROGRESSIVE JACKPOT TICKER BAR (REAL CASINO TOPPER) ─── */
+        .jackpot-tickers {
+            width: 100%;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.65rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .ticker-card {
+            background: linear-gradient(180deg, #1a040a 0%, #090104 100%);
+            border: 1.5px solid var(--border-gold);
+            border-radius: 14px;
+            padding: 0.55rem 0.75rem;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            transition: transform 0.2s ease, border-color 0.2s ease;
+        }
+
+        .ticker-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+        }
+
+        .ticker-card.grand {
+            border-color: #ffd700;
+            box-shadow: 0 0 25px rgba(255, 215, 0, 0.25), inset 0 0 15px rgba(255, 215, 0, 0.12);
+        }
+        .ticker-card.grand::before { background: linear-gradient(90deg, #fde047, #eab308, #fde047); }
+        .ticker-card.major { border-color: rgba(239, 68, 68, 0.6); }
+        .ticker-card.major::before { background: linear-gradient(90deg, #f87171, #dc2626, #f87171); }
+        .ticker-card.minor { border-color: rgba(168, 85, 247, 0.6); }
+        .ticker-card.minor::before { background: linear-gradient(90deg, #c084fc, #9333ea, #c084fc); }
+        .ticker-card.mini { border-color: rgba(16, 185, 129, 0.6); }
+        .ticker-card.mini::before { background: linear-gradient(90deg, #34d399, #059669, #34d399); }
+
+        .ticker-tier {
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            margin-bottom: 0.15rem;
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+        .ticker-card.grand .ticker-tier { color: #fde047; }
+        .ticker-card.major .ticker-tier { color: #fca5a5; }
+        .ticker-card.minor .ticker-tier { color: #d8b4fe; }
+        .ticker-card.mini .ticker-tier { color: #6ee7b7; }
+
+        .ticker-val {
+            font-family: 'Russo One', sans-serif;
+            font-size: 1.3rem;
+            letter-spacing: 0.5px;
+            color: #ffffff;
+        }
+        .ticker-card.grand .ticker-val {
+            background: linear-gradient(180deg, #ffffff 0%, #fde047 50%, #ca8a04 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 10px rgba(255, 215, 0, 0.5));
+        }
+
+        .ticker-sub {
+            font-size: 0.62rem;
+            color: #94a3b8;
+            margin-top: 1px;
+        }
+
+        /* ─── TOP MARQUEE HEADER ─── */
+        .marquee-header {
+            width: 100%;
+            background:
+                radial-gradient(ellipse at 50% 0%, rgba(255, 215, 0, 0.2) 0%, transparent 70%),
+                linear-gradient(180deg, #2d0610 0%, #140207 100%);
+            border: 3px solid var(--casino-gold);
+            border-bottom: 2px solid rgba(255, 215, 0, 0.5);
+            border-radius: 24px 24px 0 0;
+            box-shadow:
+                0 -8px 35px rgba(255, 215, 0, 0.22),
+                inset 0 2px 12px rgba(255, 240, 150, 0.25),
+                inset 0 -10px 25px rgba(0, 0, 0, 0.9);
+            padding: 1rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            position: relative;
+            z-index: 3;
+        }
+
+        .marquee-brand {
+            display: flex;
+            flex-direction: column;
+            gap: 0.2rem;
+        }
+
+        .marquee-badge-row {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .casino-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            background: rgba(255, 215, 0, 0.14);
+            border: 1px solid rgba(255, 215, 0, 0.55);
+            color: #fde047;
+            font-size: 0.68rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.4px;
+            padding: 0.18rem 0.65rem;
+            border-radius: 99px;
+        }
+
+        .marquee-title {
+            font-family: 'Russo One', sans-serif;
+            font-size: 2rem;
+            background: linear-gradient(180deg, #ffffff 0%, #fef08a 35%, #ffd700 65%, #ca8a04 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.85));
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            line-height: 1.1;
+        }
+
+        .marquee-subtitle {
+            color: #e2c275;
+            font-size: 0.84rem;
+            font-weight: 500;
+            letter-spacing: 0.3px;
+        }
+
+        /* Header Right Controls & Mode Tabs */
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            flex-wrap: wrap;
+        }
+
+        .mode-switcher {
+            display: flex;
+            background: rgba(0, 0, 0, 0.65);
+            border: 1.5px solid rgba(255, 215, 0, 0.35);
+            padding: 0.25rem;
+            border-radius: 12px;
+            gap: 0.3rem;
+        }
+
+        .btn-mode {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-family: 'Chakra Petch', sans-serif;
+            font-weight: 700;
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            padding: 0.48rem 0.85rem;
+            border-radius: 9px;
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+            background: transparent;
+            color: #cbd5e1;
+        }
+
+        .btn-mode.active-cash {
+            background: linear-gradient(180deg, #ca8a04 0%, #854d0e 100%);
+            border-color: #fde047;
+            color: #ffffff;
+            box-shadow: 0 0 14px rgba(250, 204, 21, 0.35);
+        }
+
+        .btn-mode.active-mc {
+            background: linear-gradient(180deg, #dc2626 0%, #7f1d1d 100%);
+            border-color: #fca5a5;
+            color: #ffffff;
+            box-shadow: 0 0 16px rgba(239, 68, 68, 0.5);
+        }
+
+        .btn-mode:hover:not(.active-cash):not(.active-mc) {
+            background: rgba(255, 255, 255, 0.08);
+            color: #ffffff;
+        }
+
+        .goal-box {
+            background: rgba(5, 1, 3, 0.85);
+            border: 1.5px solid var(--casino-gold-mid);
+            border-radius: 12px;
+            padding: 0.42rem 0.95rem;
+            text-align: right;
+            cursor: pointer;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+            box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.9);
+        }
+
+        .goal-box:hover {
+            border-color: #fde047;
+            box-shadow: 0 0 16px rgba(255, 215, 0, 0.3), inset 0 0 12px rgba(0, 0, 0, 0.9);
+        }
+
+        .goal-label {
+            font-size: 0.68rem;
+            color: #d1b15c;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 600;
+        }
+
+        .goal-value {
+            font-family: 'Russo One', sans-serif;
+            font-size: 0.95rem;
+            color: #ffd700;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 0.35rem;
+        }
+
+        .btn-audio-toggle {
+            background: rgba(0, 0, 0, 0.65);
+            border: 1.5px solid rgba(255, 215, 0, 0.38);
+            color: #fde047;
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background-color 0.2s ease, border-color 0.2s ease;
+        }
+        .btn-audio-toggle:hover {
+            background: rgba(255, 215, 0, 0.16);
+            border-color: #fde047;
+        }
+
+        /* ─── MAIN 4x4 SLOT MACHINE CABINET BODY ─── */
+        .slot-machine-body {
+            width: 100%;
+            background:
+                radial-gradient(circle at 50% 35%, rgba(255, 215, 0, 0.08) 0%, transparent 65%),
+                linear-gradient(180deg, #1c0309 0%, #0d0105 55%, #070103 100%);
+            border: 4px solid var(--casino-gold);
+            border-top: none;
+            border-radius: 0 0 28px 28px;
+            padding: 1.4rem 1.6rem 1.6rem 1.6rem;
+            box-shadow: var(--shadow-cabinet), inset 0 0 40px rgba(0, 0, 0, 0.92);
+            position: relative;
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        /* Animated Chase LED Perimeter Lights */
+        .led-lights {
+            position: absolute;
+            top: -9px;
+            left: 24px;
+            right: 24px;
+            display: flex;
+            justify-content: space-between;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .led-bulb {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #fde047;
+            border: 1px solid #ffffff;
+            box-shadow: 0 0 8px #fde047, 0 0 16px #eab308;
+            animation: bulbChase 1.2s infinite alternate ease-in-out;
+        }
+
+        .led-bulb:nth-child(3n+2) {
+            background: #f43f5e;
+            box-shadow: 0 0 8px #f43f5e, 0 0 16px #e11d48;
+            animation-delay: 0.4s;
+        }
+
+        .led-bulb:nth-child(3n) {
+            background: #c084fc;
+            box-shadow: 0 0 8px #c084fc, 0 0 16px #9333ea;
+            animation-delay: 0.8s;
+        }
+
+        @keyframes bulbChase {
+            0% { opacity: 0.35; transform: scale(0.85); }
+            100% { opacity: 1; transform: scale(1.12); }
+        }
+
+        /* ─── CABINET STAGE: PAYLINE MARKERS + 4x4 REELS + MECHANICAL LEVER ─── */
+        .cabinet-stage {
+            display: flex;
+            align-items: stretch;
+            justify-content: center;
+            gap: 0.75rem;
+            position: relative;
+            margin-top: 0.25rem;
+        }
+
+        /* Left & Right Payline Number Badges (Lines 1-10) */
+        .payline-rail {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+            padding: 0.75rem 0;
+            gap: 0.35rem;
+            user-select: none;
+        }
+
+        .payline-pill {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            font-family: 'Russo One', sans-serif;
+            font-size: 0.72rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            background: rgba(15, 3, 7, 0.9);
+            border: 1.5px solid rgba(255, 215, 0, 0.35);
+            box-shadow: inset 0 1px 2px rgba(255,255,255,0.2), 0 2px 6px rgba(0,0,0,0.7);
+            cursor: pointer;
+            transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .payline-pill:hover,
+        .payline-pill.active-line {
+            border-color: #fde047;
+            background: linear-gradient(180deg, #ca8a04, #854d0e);
+            box-shadow: 0 0 12px rgba(253, 224, 71, 0.8);
+            transform: scale(1.08);
+        }
+
+        /* ─── 4x4 REEL MATRIX VIEWPORT ─── */
+        .reels-frame-bezel {
+            flex: 1;
+            max-width: 720px;
+            background: linear-gradient(180deg, #422006 0%, #fde047 18%, #a16207 50%, #fef08a 82%, #422006 100%);
+            padding: 5px;
+            border-radius: 22px;
+            box-shadow:
+                0 15px 45px rgba(0, 0, 0, 0.95),
+                0 0 30px rgba(255, 215, 0, 0.18);
+            position: relative;
+        }
+
+        .reels-viewport {
+            background: #040002;
+            border-radius: 18px;
+            padding: 0.75rem;
+            box-shadow:
+                inset 0 0 40px rgba(0, 0, 0, 0.98),
+                inset 0 0 12px rgba(255, 215, 0, 0.2);
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.65rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Realistic Glass Sheen Overlay across 4x4 Window */
+        .reels-viewport::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background:
+                linear-gradient(180deg,
+                    rgba(0, 0, 0, 0.72) 0%,
+                    rgba(255, 255, 255, 0.04) 12%,
+                    transparent 30%,
+                    transparent 70%,
+                    rgba(255, 255, 255, 0.03) 88%,
+                    rgba(0, 0, 0, 0.75) 100%);
+            pointer-events: none;
+            z-index: 6;
+        }
+
+        /* Horizontal Row Hairline Dividers across the 4x4 Drum */
+        .reel-row-guides {
+            position: absolute;
+            inset: 0.75rem;
+            pointer-events: none;
+            z-index: 4;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-evenly;
+        }
+
+        .reel-row-guide-line {
+            width: 100%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent 0%, rgba(255, 215, 0, 0.14) 20%, rgba(255, 215, 0, 0.25) 50%, rgba(255, 215, 0, 0.14) 80%, transparent 100%);
+        }
+
+        /* SVG Payline Laser Overlay */
+        #payline-svg-overlay {
+            position: absolute;
+            inset: 0.75rem;
+            width: calc(100% - 1.5rem);
+            height: calc(100% - 1.5rem);
+            pointer-events: none;
+            z-index: 8;
+            overflow: visible;
+        }
+
+        .payline-laser-bg {
+            fill: none;
+            stroke-width: 7;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            opacity: 0.45;
+            filter: blur(4px);
+        }
+
+        .payline-laser-core {
+            fill: none;
+            stroke-width: 3.5;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            stroke-dasharray: 10 6;
+            animation: laserFlow 0.7s linear infinite;
+        }
+
+        @keyframes laserFlow {
+            to { stroke-dashoffset: -32; }
+        }
+
+        /* 4 Individual Reel Columns (4 Rows x 102px = 408px height) */
+        .reel-column {
+            height: calc(var(--reel-cell-h) * 4);
+            background:
+                linear-gradient(90deg, rgba(0,0,0,0.65) 0%, rgba(255,215,0,0.03) 20%, rgba(255,255,255,0.04) 50%, rgba(255,215,0,0.03) 80%, rgba(0,0,0,0.65) 100%),
+                linear-gradient(180deg, #0b0104 0%, #1d040c 25%, #270510 50%, #1d040c 75%, #0b0104 100%);
+            border: 1.5px solid rgba(255, 215, 0, 0.28);
+            border-radius: 14px;
+            overflow: hidden;
+            position: relative;
+            box-shadow:
+                inset 0 26px 28px rgba(0, 0, 0, 0.92),
+                inset 0 -26px 28px rgba(0, 0, 0, 0.92),
+                0 0 12px rgba(0, 0, 0, 0.8);
+            transition: border-color 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        /* Scatter Tease Spotlight Mode on Reel 3 / 4 */
+        .reel-column.scatter-tease {
+            border-color: #fde047;
+            box-shadow:
+                inset 0 0 25px rgba(253, 224, 71, 0.55),
+                0 0 25px rgba(253, 224, 71, 0.75);
+            animation: teasePulse 0.35s infinite alternate ease-in-out;
+        }
+
+        @keyframes teasePulse {
+            from { filter: brightness(1); }
+            to { filter: brightness(1.35); }
+        }
+
+        .reel-strip {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            will-change: transform;
+        }
+
+        /* Individual Symbol Tile in 4x4 Matrix */
+        .symbol-cell {
+            height: var(--reel-cell-h);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+            position: relative;
+            padding: 6px;
+        }
+
+        .symbol-tile {
+            width: 100%;
+            height: 100%;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            background: radial-gradient(circle at 50% 35%, rgba(255, 255, 255, 0.08) 0%, rgba(0, 0, 0, 0.45) 100%);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.12);
+            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+        }
+
+        .symbol-glyph {
+            font-size: 2.85rem;
+            line-height: 1;
+            filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.8));
+        }
+
+        .symbol-tag {
+            font-family: 'Russo One', sans-serif;
+            font-size: 0.56rem;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            padding: 1px 6px;
+            border-radius: 4px;
+            margin-top: 3px;
+            line-height: 1.2;
+        }
+
+        /* High-Tier Symbol Tile Accents */
+        .symbol-tile.tier-wild {
+            background: radial-gradient(circle at 50% 30%, rgba(253, 224, 71, 0.32) 0%, rgba(147, 51, 234, 0.35) 60%, rgba(15, 2, 8, 0.9) 100%);
+            border: 1.5px solid rgba(253, 224, 71, 0.75);
+            box-shadow: inset 0 0 14px rgba(253, 224, 71, 0.35), 0 0 12px rgba(253, 224, 71, 0.2);
+        }
+        .symbol-tile.tier-wild .symbol-tag {
+            background: linear-gradient(90deg, #fde047, #eab308);
+            color: #1c0309;
+            font-weight: 900;
+        }
+
+        .symbol-tile.tier-jackpot {
+            background: radial-gradient(circle at 50% 30%, rgba(239, 68, 68, 0.35) 0%, rgba(153, 27, 27, 0.35) 60%, rgba(15, 2, 8, 0.9) 100%);
+            border: 1.5px solid rgba(248, 113, 113, 0.7);
+            box-shadow: inset 0 0 14px rgba(239, 68, 68, 0.3);
+        }
+        .symbol-tile.tier-jackpot .symbol-tag {
+            background: linear-gradient(90deg, #ef4444, #b91c1c);
+            color: #ffffff;
+        }
+
+        .symbol-tile.tier-diamond {
+            background: radial-gradient(circle at 50% 30%, rgba(56, 189, 248, 0.3) 0%, rgba(30, 58, 138, 0.3) 65%, rgba(15, 2, 8, 0.9) 100%);
+            border: 1.5px solid rgba(125, 211, 252, 0.65);
+        }
+        .symbol-tile.tier-diamond .symbol-tag {
+            background: rgba(14, 165, 233, 0.35);
+            border: 1px solid #7dd3fc;
+            color: #e0f2fe;
+        }
+
+        .symbol-tile.tier-bell {
+            background: radial-gradient(circle at 50% 30%, rgba(250, 204, 21, 0.22) 0%, rgba(113, 63, 18, 0.25) 65%, rgba(15, 2, 8, 0.85) 100%);
+            border: 1px solid rgba(250, 204, 21, 0.5);
+        }
+        .symbol-tile.tier-bell .symbol-tag {
+            background: rgba(234, 179, 8, 0.25);
+            color: #fef08a;
+        }
+
+        .symbol-tile.tier-scatter {
+            background: radial-gradient(circle at 50% 40%, rgba(244, 114, 182, 0.35) 0%, rgba(168, 85, 247, 0.4) 55%, rgba(20, 3, 12, 0.95) 100%);
+            border: 2px solid #f0abfc;
+            box-shadow: inset 0 0 16px rgba(217, 70, 239, 0.5), 0 0 15px rgba(217, 70, 239, 0.35);
+        }
+        .symbol-tile.tier-scatter .symbol-tag {
+            background: linear-gradient(90deg, #e879f9, #a855f7);
+            color: #ffffff;
+        }
+
+        /* Scatter Image inside 4x4 cell */
+        .symbol-cell img.scatter-img {
+            width: 58px;
+            height: 58px;
+            object-fit: contain;
+            filter: drop-shadow(0 0 10px rgba(255, 215, 0, 0.9));
+        }
+
+        /* Winning Symbol Cell Animation */
+        .symbol-cell.winning-cell {
+            z-index: 7;
+        }
+
+        .symbol-cell.winning-cell .symbol-tile {
+            border: 2px solid #fde047;
+            background: radial-gradient(circle at 50% 40%, rgba(255, 215, 0, 0.48) 0%, rgba(16, 185, 129, 0.32) 70%, rgba(0, 0, 0, 0.9) 100%);
+            box-shadow:
+                inset 0 0 18px rgba(255, 215, 0, 0.95),
+                0 0 24px rgba(255, 215, 0, 0.85);
+            animation: winTilePulse 0.55s infinite alternate ease-in-out;
+        }
+
+        @keyframes winTilePulse {
+            0% { transform: scale(0.96); filter: brightness(1.05); }
+            100% { transform: scale(1.05); filter: brightness(1.35); }
+        }
+
+        /* ─── INTERACTIVE CASINO SLOT LEVER (ARM) ─── */
+        .slot-lever-assembly {
+            width: 58px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            cursor: grab;
+            user-select: none;
+            padding-left: 4px;
+        }
+        .slot-lever-assembly:active {
+            cursor: grabbing;
+        }
+        .slot-lever-assembly.disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+        .lever-instruction-banner {
+            flex: 1.6;
+            min-width: 240px;
+            background: linear-gradient(90deg, rgba(202, 138, 4, 0.16) 0%, rgba(253, 224, 71, 0.25) 50%, rgba(202, 138, 4, 0.16) 100%);
+            border: 2px dashed rgba(253, 224, 71, 0.75);
+            border-radius: 14px;
+            padding: 0.75rem 1.2rem;
+            color: #fef08a;
+            font-family: 'Russo One', sans-serif;
+            font-size: 0.92rem;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.6rem;
+            text-align: center;
+            box-shadow: inset 0 0 15px rgba(253, 224, 71, 0.15);
+        }
+
+        .lever-mount {
+            width: 24px;
+            height: 110px;
+            background: linear-gradient(90deg, #78350f 0%, #fde047 45%, #a16207 100%);
+            border: 2px solid #fef08a;
+            border-radius: 0 12px 12px 0;
+            position: relative;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.85);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .lever-shaft {
+            width: 10px;
+            height: 135px;
+            background: linear-gradient(90deg, #94a3b8 0%, #f8fafc 45%, #475569 100%);
+            border-radius: 99px;
+            position: absolute;
+            bottom: 50%;
+            transform-origin: bottom center;
+            transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 3px 4px 10px rgba(0, 0, 0, 0.7);
+        }
+
+        .lever-knob {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 30%, #fca5a5 0%, #ef4444 35%, #991b1b 75%, #450a0a 100%);
+            border: 2px solid #fde047;
+            position: absolute;
+            top: -22px;
+            left: 50%;
+            transform: translateX(-50%);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.85), 0 0 15px rgba(239, 68, 68, 0.6);
+            transition: box-shadow 0.2s ease, transform 0.2s ease;
+        }
+
+        .slot-lever-assembly:hover .lever-knob {
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.9), 0 0 24px rgba(253, 224, 71, 0.95);
+            transform: translateX(-50%) scale(1.08);
+        }
+
+        .slot-lever-assembly.pulled .lever-shaft {
+            transform: rotateX(55deg) scaleY(0.58) translateY(35px);
+        }
+
+        .lever-label {
+            font-size: 0.6rem;
+            color: #fde047;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-top: 0.45rem;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        /* ─── STATUS & PAYLINE ANNOUNCEMENT BANNER ─── */
+        .status-banner {
+            margin-top: 1rem;
+            background: linear-gradient(90deg, rgba(10, 2, 5, 0.92) 0%, rgba(28, 5, 13, 0.95) 50%, rgba(10, 2, 5, 0.92) 100%);
+            border: 1.5px solid rgba(255, 215, 0, 0.45);
+            border-radius: 14px;
+            padding: 0.7rem 1.1rem;
+            text-align: center;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.08rem;
+            color: #fef08a;
+            min-height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.9);
+        }
+
+        /* Progress Bar to $10,000 Goal */
+        .progress-wrapper {
+            margin-top: 0.75rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.28rem;
+        }
+
+        .progress-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.72rem;
+            color: #cbd5e1;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            padding: 0 0.25rem;
+        }
+
+        .progress-container {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.75);
+            border: 1px solid rgba(255, 215, 0, 0.35);
+            border-radius: 99px;
+            padding: 3px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 10px;
+            background: linear-gradient(90deg, #ca8a04 0%, #eab308 45%, #10b981 100%);
+            border-radius: 99px;
+            width: 10%;
+            transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+            box-shadow: 0 0 12px rgba(16, 185, 129, 0.75);
+        }
+
+        /* ─── HUD & BETTING DECK ─── */
+        .controls-panel {
+            margin-top: 1rem;
+            display: grid;
+            grid-template-columns: 1fr 1.35fr 1fr;
+            gap: 0.85rem;
+            align-items: stretch;
+            background: linear-gradient(180deg, rgba(34, 5, 13, 0.9) 0%, rgba(14, 2, 6, 0.95) 100%);
+            border: 1.5px solid rgba(255, 215, 0, 0.38);
+            border-radius: 18px;
+            padding: 0.9rem 1.1rem;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+        }
+
+        .hud-card {
+            background: rgba(4, 0, 2, 0.72);
+            border: 1.5px solid rgba(255, 215, 0, 0.28);
+            border-radius: 14px;
+            padding: 0.65rem 0.85rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            position: relative;
+        }
+
+        .hud-label {
+            font-size: 0.7rem;
+            color: #d1b15c;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 0.25rem;
+            font-weight: 600;
+        }
+
+        .hud-value {
+            font-family: 'Russo One', sans-serif;
+            font-size: 1.55rem;
+            color: #ffffff;
+            line-height: 1.1;
+        }
+
+        .hud-value.cash {
+            color: #fde047;
+            text-shadow: 0 0 12px rgba(250, 204, 21, 0.45);
+        }
+
+        .hud-value.win {
+            color: #00ff88;
+            text-shadow: 0 0 12px rgba(0, 255, 136, 0.5);
+        }
+
+        .hud-value.free-spins {
+            color: #e879f9;
+            text-shadow: 0 0 14px rgba(217, 70, 239, 0.85);
+            font-size: 1.3rem;
+        }
+
+        /* Bet Adjuster Deck */
+        .bet-control {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.55rem;
+        }
+
+        .btn-bet {
+            background: linear-gradient(180deg, #3f0915 0%, #1f0309 100%);
+            border: 1.5px solid var(--casino-gold);
+            color: #fde047;
+            font-family: 'Russo One', sans-serif;
+            font-size: 1.1rem;
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+            box-shadow: 0 3px 0 #090103;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-bet:hover:not(:disabled) {
+            background: var(--casino-gold);
+            color: #140207;
+            box-shadow: 0 0 12px rgba(255, 215, 0, 0.6);
+        }
+
+        .btn-max-bet {
+            background: linear-gradient(180deg, #dc2626 0%, #991b1b 100%);
+            border: 1.5px solid #fca5a5;
+            color: #ffffff;
+            font-family: 'Russo One', sans-serif;
+            font-size: 0.72rem;
+            padding: 0.45rem 0.65rem;
+            border-radius: 9px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            transition: background-color 0.15s ease, box-shadow 0.15s ease;
+            box-shadow: 0 3px 0 #450a0a;
+        }
+
+        .btn-max-bet:hover {
+            background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+            box-shadow: 0 0 12px rgba(239, 68, 68, 0.6);
+        }
+
+        /* ─── ACTION BUTTONS DECK ─── */
+        .action-row {
+            margin-top: 1rem;
+            display: flex;
+            gap: 0.75rem;
+            justify-content: center;
+            align-items: stretch;
+            flex-wrap: wrap;
+        }
+
+        .btn-spin {
+            flex: 2;
+            min-width: 240px;
+            max-width: 360px;
+            background: linear-gradient(180deg, #fef08a 0%, #ffd700 42%, #ca8a04 100%);
+            color: #1a0207;
+            font-family: 'Russo One', sans-serif;
+            font-size: 1.55rem;
+            padding: 0.85rem 1.75rem;
+            border: 3px solid #ffffff;
+            border-radius: 99px;
+            cursor: pointer;
+            box-shadow:
+                0 7px 0 #713f12,
+                0 12px 28px rgba(255, 215, 0, 0.45),
+                inset 0 2px 3px rgba(255, 255, 255, 0.8);
+            transition: filter 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.6rem;
+        }
+
+        .btn-spin:hover:not(:disabled) {
+            filter: brightness(1.08);
+            box-shadow:
+                0 7px 0 #713f12,
+                0 15px 35px rgba(255, 215, 0, 0.68),
+                inset 0 2px 4px rgba(255, 255, 255, 0.9);
+        }
+
+        .btn-spin:active:not(:disabled) {
+            transform: translateY(4px);
+            box-shadow: 0 3px 0 #713f12, 0 6px 15px rgba(255, 215, 0, 0.4);
+        }
+
+        .btn-spin:disabled {
+            background: linear-gradient(180deg, #475569 0%, #1e293b 100%);
+            border-color: #64748b;
+            color: #94a3b8;
+            box-shadow: 0 4px 0 #0f172a;
+            cursor: not-allowed;
+        }
+
+        .btn-paytable {
+            flex: 1;
+            min-width: 145px;
+            background: linear-gradient(180deg, #2e0610 0%, #150207 100%);
+            border: 1.5px solid var(--casino-gold);
+            color: #fde047;
+            font-family: 'Chakra Petch', sans-serif;
+            font-weight: 700;
+            font-size: 0.92rem;
+            padding: 0.8rem 1rem;
+            border-radius: 14px;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #090103;
+            transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-paytable:hover {
+            background: rgba(255, 215, 0, 0.18);
+            border-color: #fef08a;
+            color: #ffffff;
+            box-shadow: 0 5px 0 #090103, 0 0 15px rgba(255, 215, 0, 0.3);
+        }
+
+        .btn-paytable.purple {
+            background: linear-gradient(180deg, #581c87 0%, #2e1065 100%);
+            border-color: #c084fc;
+            color: #f3e8ff;
+        }
+        .btn-paytable.purple:hover {
+            background: linear-gradient(180deg, #7e22ce 0%, #4c1d95 100%);
+            box-shadow: 0 5px 0 #1e0538, 0 0 18px rgba(192, 132, 252, 0.45);
+        }
+
+        .btn-paytable.amber {
+            background: linear-gradient(180deg, #b45309 0%, #78350f 100%);
+            border-color: #fde047;
+            color: #fef9c3;
+        }
+        .btn-paytable.amber:hover {
+            background: linear-gradient(180deg, #d97706 0%, #92400e 100%);
+            box-shadow: 0 5px 0 #451a03, 0 0 18px rgba(253, 224, 71, 0.45);
+        }
+
+        /* ─── EPIC MULTI-TIER JACKPOT & BIG WIN CELEBRATION THEATER ─── */
+        #bigwin-overlay {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at 50% 45%, rgba(35, 4, 18, 0.92) 0%, rgba(3, 0, 2, 0.97) 100%);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            z-index: 10000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+            overflow: hidden;
+            padding: 1.5rem;
+            user-select: none;
+        }
+
+        #bigwin-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        /* Full-Screen 60FPS Coin & Firework Particle Canvas */
+        #jackpot-canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* Volumetric Dual Counter-Rotating Sunburst Rays */
+        .bigwin-rays {
+            position: absolute;
+            width: 180vmax;
+            height: 180vmax;
+            background: repeating-conic-gradient(
+                from 0deg,
+                transparent 0deg 10deg,
+                rgba(255, 215, 0, 0.11) 10deg 20deg
+            );
+            animation: raysSpin 22s linear infinite;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .bigwin-rays-secondary {
+            position: absolute;
+            width: 150vmax;
+            height: 150vmax;
+            background: repeating-conic-gradient(
+                from 15deg,
+                transparent 0deg 15deg,
+                rgba(236, 72, 153, 0.08) 15deg 30deg
+            );
+            animation: raysSpinReverse 16s linear infinite;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        @keyframes raysSpin { to { transform: rotate(360deg); } }
+        @keyframes raysSpinReverse { to { transform: rotate(-360deg); } }
+
+        /* Expanding Shockwave Ring on Tier Escalation */
+        .jackpot-shockwave {
+            position: absolute;
+            width: 240px;
+            height: 240px;
+            border-radius: 50%;
+            border: 4px solid rgba(253, 224, 71, 0.9);
+            box-shadow: 0 0 50px rgba(253, 224, 71, 0.8), inset 0 0 40px rgba(253, 224, 71, 0.6);
+            opacity: 0;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .jackpot-shockwave.burst {
+            animation: shockwaveExpand 1.1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes shockwaveExpand {
+            0% { transform: scale(0.3); opacity: 1; }
+            100% { transform: scale(4.8); opacity: 0; }
+        }
+
+        /* Centerpiece Stage Card */
+        .jackpot-stage-card {
+            position: relative;
+            z-index: 4;
+            max-width: 720px;
+            width: 100%;
+            background:
+                radial-gradient(ellipse at 50% 0%, rgba(255, 215, 0, 0.25) 0%, transparent 70%),
+                linear-gradient(180deg, rgba(36, 4, 15, 0.92) 0%, rgba(12, 1, 5, 0.96) 100%);
+            border: 3px solid #fde047;
+            border-radius: 32px;
+            padding: 2.2rem 2rem 2rem 2rem;
+            box-shadow:
+                0 30px 90px rgba(0, 0, 0, 0.95),
+                0 0 80px rgba(255, 215, 0, 0.45),
+                inset 0 0 40px rgba(255, 215, 0, 0.15);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            transform: scale(0.88);
+            transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.4s ease, box-shadow 0.4s ease;
+        }
+
+        #bigwin-overlay.active .jackpot-stage-card {
+            transform: scale(1);
+        }
+
+        /* Tier-Specific Stage Themes */
+        .jackpot-stage-card[data-tier="mega"] {
+            border-color: #e879f9;
+            box-shadow: 0 30px 90px rgba(0,0,0,0.95), 0 0 90px rgba(217, 70, 239, 0.55), inset 0 0 45px rgba(217, 70, 239, 0.2);
+        }
+        .jackpot-stage-card[data-tier="epic"] {
+            border-color: #f43f5e;
+            box-shadow: 0 30px 90px rgba(0,0,0,0.95), 0 0 100px rgba(244, 63, 94, 0.65), inset 0 0 50px rgba(255, 215, 0, 0.25);
+        }
+        .jackpot-stage-card[data-tier="grand"] {
+            border-color: #fef08a;
+            box-shadow: 0 30px 100px rgba(0,0,0,0.98), 0 0 120px rgba(255, 215, 0, 0.85), inset 0 0 60px rgba(255, 215, 0, 0.35);
+        }
+
+        /* Ornate Animated 3D Royal Crown & Crest SVG */
+        .jackpot-crest-wrap {
+            position: relative;
+            width: 118px;
+            height: 118px;
+            margin-top: -68px;
+            margin-bottom: 0.6rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .jackpot-crest-ring {
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            background: radial-gradient(circle, #3b0718 0%, #140207 100%);
+            border: 3px solid #fde047;
+            box-shadow: 0 0 35px rgba(255, 215, 0, 0.75), inset 0 0 18px rgba(255, 215, 0, 0.4);
+            animation: crestPulse 1.4s infinite alternate ease-in-out;
+        }
+
+        @keyframes crestPulse {
+            from { transform: scale(0.96); box-shadow: 0 0 25px rgba(255, 215, 0, 0.6); }
+            to { transform: scale(1.06); box-shadow: 0 0 45px rgba(255, 215, 0, 0.95); }
+        }
+
+        .jackpot-crown-svg {
+            width: 72px;
+            height: 72px;
+            position: relative;
+            z-index: 2;
+            filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.85));
+        }
+
+        /* Tier Progression Pills */
+        .jackpot-tier-stepper {
+            display: flex;
+            gap: 0.45rem;
+            margin-bottom: 0.75rem;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .tier-step-pill {
+            font-size: 0.65rem;
+            font-weight: 700;
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
+            padding: 0.22rem 0.7rem;
+            border-radius: 99px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: #94a3b8;
+            transition: all 0.25s ease;
+        }
+
+        .tier-step-pill.active-tier {
+            background: linear-gradient(90deg, #fde047, #ca8a04);
+            color: #140207;
+            border-color: #ffffff;
+            box-shadow: 0 0 16px rgba(253, 224, 71, 0.8);
+            transform: scale(1.08);
+        }
+
+        .bigwin-title {
+            font-family: 'Russo One', sans-serif;
+            font-size: 3.6rem;
+            line-height: 1.05;
+            background: linear-gradient(180deg, #ffffff 0%, #fef08a 35%, #ffd700 68%, #d97706 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 6px 24px rgba(255, 215, 0, 0.65));
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin: 0.2rem 0 0.4rem 0;
+        }
+
+        .bigwin-sub {
+            font-family: 'Playfair Display', serif;
+            font-style: italic;
+            color: #fde68a;
+            font-size: 1.2rem;
+            margin-bottom: 1rem;
+            letter-spacing: 0.5px;
+        }
+
+        /* Odometer Counter Box */
+        .bigwin-odometer-box {
+            background: linear-gradient(180deg, #070103 0%, #170309 100%);
+            border: 2.5px solid rgba(253, 224, 71, 0.75);
+            border-radius: 20px;
+            padding: 0.85rem 2.2rem;
+            margin-bottom: 1rem;
+            box-shadow:
+                inset 0 0 25px rgba(0, 0, 0, 0.95),
+                0 0 30px rgba(16, 185, 129, 0.35);
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            min-width: 290px;
+        }
+
+        .bigwin-amount {
+            font-family: 'Russo One', sans-serif;
+            font-size: 3.6rem;
+            color: #00ff88;
+            text-shadow:
+                0 0 20px rgba(0, 255, 136, 0.85),
+                0 4px 10px rgba(0, 0, 0, 0.9);
+            letter-spacing: 1.5px;
+            line-height: 1.1;
+        }
+
+        .bigwin-multiplier-badge {
+            margin-top: 0.35rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            background: rgba(16, 185, 129, 0.18);
+            border: 1px solid rgba(52, 211, 153, 0.6);
+            color: #6ee7b7;
+            font-family: 'Chakra Petch', sans-serif;
+            font-size: 0.82rem;
+            font-weight: 700;
+            letter-spacing: 1.2px;
+            padding: 0.2rem 0.85rem;
+            border-radius: 99px;
+            text-transform: uppercase;
+        }
+
+        /* Winning Combos Breakdown Pills inside Jackpot Modal */
+        .bigwin-Combo-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            justify-content: center;
+            margin-bottom: 1.3rem;
+            max-width: 580px;
+        }
+
+        .win-combo-chip {
+            background: rgba(255, 215, 0, 0.12);
+            border: 1px solid rgba(255, 215, 0, 0.45);
+            color: #fef08a;
+            font-size: 0.78rem;
+            font-weight: 600;
+            padding: 0.28rem 0.75rem;
+            border-radius: 10px;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+
+        .btn-collect-jackpot {
+            background: linear-gradient(180deg, #fef08a 0%, #ffd700 45%, #ca8a04 100%);
+            color: #170207;
+            font-family: 'Russo One', sans-serif;
+            font-size: 1.15rem;
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
+            padding: 0.85rem 2.4rem;
+            border: 2px solid #ffffff;
+            border-radius: 99px;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #713f12, 0 0 30px rgba(255, 215, 0, 0.65);
+            transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.55rem;
+        }
+
+        .btn-collect-jackpot:hover {
+            filter: brightness(1.08);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 0 #713f12, 0 0 40px rgba(255, 215, 0, 0.9);
+        }
+
+        /* ─── MODAL OVERLAYS (PAYTABLE & ADVANCEMENTS) ─── */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(3, 0, 2, 0.88);
+            backdrop-filter: blur(8px);
+            z-index: 999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+            padding: 1rem;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .modal-card {
+            background: linear-gradient(180deg, #21030b 0%, #0b0104 100%);
+            border: 3px solid var(--casino-gold);
+            border-radius: 22px;
+            padding: 1.75rem;
+            max-width: 740px;
+            width: 100%;
+            max-height: 88vh;
+            overflow-y: auto;
+            box-shadow: 0 25px 70px rgba(0, 0, 0, 0.95), 0 0 45px rgba(255, 215, 0, 0.3);
+            color: #fff;
+            position: relative;
+        }
+
+        .modal-title {
+            font-family: 'Russo One', sans-serif;
+            font-size: 1.65rem;
+            color: var(--casino-gold);
+            text-align: center;
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .modal-close-btn {
+            position: absolute;
+            top: 1rem;
+            right: 1.2rem;
+            background: rgba(255, 215, 0, 0.12);
+            border: 1px solid rgba(255, 215, 0, 0.4);
+            color: var(--casino-gold);
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            font-size: 1.4rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+        .modal-close-btn:hover {
+            background: var(--casino-gold);
+            color: #140207;
+        }
+
+        .paytable-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 0.85rem;
+            margin-top: 1rem;
+        }
+
+        .pay-item {
+            background: rgba(6, 1, 3, 0.78);
+            border: 1.5px solid rgba(255, 215, 0, 0.28);
+            border-radius: 14px;
+            padding: 0.8rem;
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+
+        .pay-icon {
+            font-size: 2.1rem;
+            width: 48px;
+            height: 48px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .pay-info {
+            display: flex;
+            flex-direction: column;
+            font-size: 0.78rem;
+            gap: 2px;
+            line-height: 1.35;
+        }
+        .pay-info strong {
+            color: #fde047;
+            font-size: 0.88rem;
+        }
+
+        /* Mini 4x4 Payline Diagrams in Modal */
+        .paylines-mini-showcase {
+            margin-top: 1.25rem;
+            padding-top: 1rem;
+            border-top: 1px solid rgba(255, 215, 0, 0.25);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.6rem;
+        }
+
+        /* ─── ROYAL PRIZE VAULT SECTION ─── */
+        #vault-section {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            width: 100%;
+            max-width: 900px;
+            padding: 3rem 1.5rem;
+            animation: fadeInVault 0.8s ease forwards;
+            position: relative;
+            z-index: 20;
+        }
+        @keyframes fadeInVault {
+            from { opacity: 0; transform: scale(0.92); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .vault-header-title {
+            font-family: 'Russo One', sans-serif;
+            font-size: 2.8rem;
+            background: linear-gradient(180deg, #fff9d6 0%, #ffd700 50%, #b8860b 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 4px 20px rgba(255, 215, 0, 0.4);
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        .vault-subtitle {
+            font-family: 'Fredoka', sans-serif;
+            color: #e2c275;
+            font-size: 1.25rem;
+            margin-bottom: 2.5rem;
+        }
+        .vault-container {
+            position: relative;
+            cursor: pointer;
+            width: 280px;
+            height: 280px;
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            margin-bottom: 1.5rem;
+        }
+        .vault-container:hover {
+            transform: scale(1.08);
+        }
+        .vault-svg {
+            width: 100%;
+            height: 100%;
+            filter: drop-shadow(0 0 35px rgba(255, 215, 0, 0.65));
+        }
+        .vault-dial {
+            transform-origin: 50px 50px;
+            transition: transform 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .vault-container.opening .vault-dial {
+            transform: rotate(720deg);
+        }
+        .vault-door {
+            transform-origin: 15px 50px;
+            transition: transform 1.2s cubic-bezier(0.2, 0.9, 0.3, 1);
+        }
+        .vault-container.opening .vault-door {
+            transform: perspective(600px) rotateY(-115deg);
+        }
+        .vault-burst-glow {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            width: 120px;
+            height: 120px;
+            background: radial-gradient(circle, rgba(255, 230, 100, 1) 0%, rgba(255, 180, 0, 0.8) 40%, rgba(200, 100, 0, 0) 70%);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 10;
+            opacity: 0;
+        }
+        .vault-container.opening .vault-burst-glow {
+            animation: vaultBurstAnim 2.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes vaultBurstAnim {
+            0% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+            25% { transform: translate(-50%, -50%) scale(8); opacity: 1; }
+            70% { transform: translate(-50%, -50%) scale(22); opacity: 0.95; }
+            100% { transform: translate(-50%, -50%) scale(35); opacity: 0; }
+        }
+        .vault-hint-text {
+            font-family: 'Fredoka', sans-serif;
+            color: #ffd700;
+            font-size: 1.2rem;
+            animation: pulseHint 1.6s infinite ease-in-out alternate;
+        }
+        @keyframes pulseHint {
+            0% { transform: scale(0.98); opacity: 0.8; }
+            100% { transform: scale(1.05); opacity: 1; text-shadow: 0 0 15px rgba(255,215,0,0.8); }
+        }
+
+        /* ─── BESPOKE EDITORIAL PRIZE SUITE (UI-UX PRO MAX: PLAYFAIR DISPLAY + INTER) ─── */
+        #vip-prize-section {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            max-width: 920px;
+            margin: 0 auto;
+            padding: 2.5rem 1.25rem 6rem 1.25rem;
+            position: relative;
+            z-index: 25;
+            font-family: 'Inter', sans-serif;
+            animation: fadeInVIP 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        @keyframes fadeInVIP {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: none; }
+        }
+
+        .vip-header {
+            text-align: center;
+            margin-bottom: 2.25rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            max-width: 660px;
+        }
+
+        .vip-eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.75rem;
+            color: #C9A84C;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.72rem;
+            font-weight: 600;
+            letter-spacing: 2.6px;
+            text-transform: uppercase;
+            margin-bottom: 0.9rem;
+        }
+        .vip-eyebrow::before,
+        .vip-eyebrow::after {
+            content: '';
+            display: block;
+            width: 28px;
+            height: 1px;
+            background: rgba(201, 168, 76, 0.45);
+        }
+
+        .vip-title {
+            font-family: 'Playfair Display', Georgia, serif;
+            font-weight: 600;
+            font-size: 2.85rem;
+            color: #F5F0E6;
+            letter-spacing: -0.02em;
+            line-height: 1.12;
+            margin: 0 0 0.75rem 0;
+        }
+
+        .vip-subtitle {
+            font-family: 'Inter', sans-serif;
+            color: #A69E91;
+            font-size: 0.96rem;
+            font-weight: 400;
+            line-height: 1.65;
+            margin: 0;
+        }
+
+        /* ── BESPOKE FIRST-CLASS BOARDING PASS (FLIPPABLE, ZERO GLITCH) ── */
+        .vip-card-container {
+            perspective: 1600px;
+            -webkit-perspective: 1600px;
+            width: 100%;
+            max-width: 540px;
+            height: 315px;
+            margin: 0 auto 1.15rem auto;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .vip-card-inner {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            -webkit-transform-style: preserve-3d;
+            transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+            will-change: transform;
+        }
+
+        .vip-card-inner.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .vip-card-front, .vip-card-back {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 16px;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            border: 1px solid rgba(201, 168, 76, 0.45);
+            padding: 1.6rem 1.85rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow: hidden;
+            box-shadow: 0 24px 50px rgba(0, 0, 0, 0.72);
+        }
+
+        .vip-card-front {
+            background:
+                linear-gradient(135deg, rgba(201, 168, 76, 0.08) 0%, transparent 45%),
+                linear-gradient(165deg, #17151B 0%, #0E0D11 100%);
+            transform: rotateY(0deg) translateZ(1px);
+            -webkit-transform: rotateY(0deg) translateZ(1px);
+            z-index: 2;
+        }
+
+        .vip-card-inner.flipped .vip-card-front {
+            pointer-events: none;
+        }
+
+        .vip-card-front::before {
+            content: '';
+            position: absolute;
+            inset: 9px;
+            border: 1px solid rgba(201, 168, 76, 0.16);
+            border-radius: 10px;
+            pointer-events: none;
+        }
+
+        .card-top-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 2;
+        }
+
+        .card-brand-logo {
+            display: flex;
+            align-items: center;
+            gap: 0.55rem;
+            font-family: 'Inter', sans-serif;
+            font-weight: 600;
+            color: #E2C574;
+            font-size: 0.78rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .card-tier-badge {
+            background: rgba(201, 168, 76, 0.1);
+            border: 1px solid rgba(201, 168, 76, 0.45);
+            color: #E2C574;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.68rem;
+            padding: 0.22rem 0.65rem;
+            border-radius: 4px;
+            letter-spacing: 1.5px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .boarding-route-band {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            gap: 0.75rem;
+            border-top: 1px dashed rgba(201, 168, 76, 0.28);
+            border-bottom: 1px dashed rgba(201, 168, 76, 0.28);
+            padding: 1rem 0;
+            z-index: 2;
+        }
+
+        .route-city {
+            font-family: 'Playfair Display', Georgia, serif;
+            font-weight: 600;
+            font-size: 1.5rem;
+            color: #F5F0E6;
+            line-height: 1.15;
+            margin-top: 0.15rem;
+        }
+
+        .route-city.destination {
+            color: #E2C574;
+        }
+
+        .route-caption {
+            font-size: 0.72rem;
+            color: #8C8478;
+            margin-top: 0.15rem;
+        }
+
+        .route-connector {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.25rem;
+            color: #C9A84C;
+        }
+
+        .card-bottom-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            z-index: 2;
+        }
+
+        .card-holder-label {
+            font-size: 0.64rem;
+            color: #8C8478;
+            text-transform: uppercase;
+            letter-spacing: 1.4px;
+            font-weight: 600;
+        }
+
+        .card-holder-name {
+            font-family: 'Playfair Display', Georgia, serif;
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #F5F0E6;
+            letter-spacing: 0.6px;
+            margin-top: 0.12rem;
+        }
+
+        .card-expiry { text-align: right; }
+        .card-expiry-val {
+            font-family: 'Inter', sans-serif;
+            font-size: 0.86rem;
+            font-weight: 600;
+            color: #E5DFD3;
+            letter-spacing: 0.5px;
+            margin-top: 0.15rem;
+        }
+
+        /* Back of Boarding Pass: Clean Magnetic Strip + Zoomed Editorial Manifesto */
+        .vip-card-back {
+            background:
+                linear-gradient(160deg, #16141A 0%, #0D0C10 100%);
+            transform: rotateY(180deg) translateZ(1px);
+            -webkit-transform: rotateY(180deg) translateZ(1px);
+            padding: 0;
+            justify-content: flex-start;
+        }
+
+        .card-mag-strip {
+            width: 100%;
+            height: 36px;
+            margin-top: 20px;
+            background: #070709;
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
+            border-bottom: 1px solid rgba(201, 168, 76, 0.2);
+            flex-shrink: 0;
+        }
+
+        .card-back-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 1rem 1.85rem 1.45rem 1.85rem;
+        }
+
+        .card-sig-strip {
+            background: #F5F0E6;
+            height: 30px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 0.85rem;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.72rem;
+            font-weight: 600;
+            letter-spacing: 0.6px;
+            color: #4A443C;
+        }
+
+        .card-sig-name {
+            font-family: 'Playfair Display', Georgia, serif;
+            font-style: italic;
+            font-size: 1.05rem;
+            color: #16141A;
+            font-weight: 600;
+        }
+
+        .card-manifesto-zoom {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 0.85rem 0.25rem 0.2rem 0.25rem;
+            font-family: 'Playfair Display', Georgia, serif;
+            font-style: italic;
+            font-size: 1.24rem;
+            line-height: 1.55;
+            color: #F5F0E6;
+            letter-spacing: 0.01em;
+        }
+
+        .card-flip-btn {
+            background: transparent;
+            border: 1px solid rgba(201, 168, 76, 0.42);
+            color: #D8BE74;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.82rem;
+            font-weight: 500;
+            letter-spacing: 0.5px;
+            padding: 0.55rem 1.35rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+            margin-bottom: 2.4rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .card-flip-btn:hover {
+            background: rgba(201, 168, 76, 0.12);
+            border-color: #E2C574;
+            color: #F5F0E6;
+        }
+
+        /* ─── MYSTERY CARD SELECTION TABLE (EDITORIAL STATIONERY STYLE) ─── */
+        .mystery-panel {
+            width: 100%;
+            background: #121116;
+            border: 1px solid rgba(201, 168, 76, 0.22);
+            border-radius: 18px;
+            padding: 2.2rem 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 2.25rem;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+        }
+
+        .mystery-panel-header {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            flex-wrap: wrap;
+            gap: 1rem;
+            padding-bottom: 1.25rem;
+            margin-bottom: 1.5rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .mystery-panel-title-group {
+            text-align: left;
+            max-width: 540px;
+        }
+
+        .mystery-panel-title {
+            font-family: 'Playfair Display', Georgia, serif;
+            font-weight: 600;
+            color: #F5F0E6;
+            font-size: 1.75rem;
+            margin: 0 0 0.35rem 0;
+            letter-spacing: -0.01em;
+        }
+
+        .mystery-panel-subtitle {
+            font-family: 'Inter', sans-serif;
+            color: #9A9286;
+            font-size: 0.88rem;
+            line-height: 1.55;
+            margin: 0;
+        }
+
+        .mystery-chances-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: #1B1921;
+            border: 1px solid rgba(201, 168, 76, 0.4);
+            color: #E2C574;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.78rem;
+            font-weight: 600;
+            letter-spacing: 0.8px;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .mystery-chances-pill.complete {
+            background: rgba(201, 168, 76, 0.14);
+            border-color: #D4AF37;
+            color: #F5F0E6;
+        }
+
+        .mystery-cards-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.15rem;
+            width: 100%;
+        }
+
+        .mystery-card-slot {
+            perspective: 1400px;
+            -webkit-perspective: 1400px;
+            height: 224px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .mystery-card-slot.locked {
+            cursor: default;
+        }
+
+        .mystery-card-inner {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            -webkit-transform-style: preserve-3d;
+            transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+            will-change: transform;
+        }
+
+        .mystery-card-slot:not(.flipped):not(.locked):hover .mystery-card-inner {
+            transform: translateY(-4px);
+        }
+
+        .mystery-card-slot.flipped .mystery-card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .mystery-face {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 14px;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 1.15rem 1rem;
+            overflow: hidden;
+        }
+
+        /* Face-down Sealed Card Cover */
+        .mystery-face-cover {
+            background: linear-gradient(160deg, #1B1922 0%, #111015 100%);
+            border: 1px solid rgba(201, 168, 76, 0.34);
+            box-shadow: 0 12px 26px rgba(0, 0, 0, 0.55);
+            transform: rotateY(0deg) translateZ(1px);
+            -webkit-transform: rotateY(0deg) translateZ(1px);
+            gap: 0.7rem;
+            transition: border-color 0.2s ease, background-color 0.2s ease;
+        }
+
+        .mystery-card-slot:not(.flipped):not(.locked):hover .mystery-face-cover {
+            border-color: rgba(212, 175, 55, 0.75);
+        }
+
+        .mystery-face-cover::before {
+            content: '';
+            position: absolute;
+            inset: 8px;
+            border: 1px solid rgba(201, 168, 76, 0.14);
+            border-radius: 9px;
+            pointer-events: none;
+        }
+
+        .mystery-roman {
+            font-family: 'Playfair Display', Georgia, serif;
+            font-size: 1.75rem;
+            font-weight: 500;
+            color: #D4AF37;
+            line-height: 1;
+        }
+
+        .mystery-cover-divider {
+            width: 24px;
+            height: 1px;
+            background: rgba(212, 175, 55, 0.4);
+        }
+
+        .mystery-cover-hint {
+            font-family: 'Inter', sans-serif;
+            font-size: 0.7rem;
+            font-weight: 500;
+            color: #8E877B;
+            letter-spacing: 1.4px;
+            text-transform: uppercase;
+        }
+
+        /* Face-up Revealed Card */
+        .mystery-face-reveal {
+            transform: rotateY(180deg) translateZ(1px);
+            -webkit-transform: rotateY(180deg) translateZ(1px);
+            justify-content: space-between;
+            padding: 1.1rem 1rem;
+            background: #17151C;
+            border: 1px solid rgba(201, 168, 76, 0.3);
+            box-shadow: 0 14px 30px rgba(0, 0, 0, 0.55);
+        }
+
+        /* CHOSEN & VALID PRIZE: Warm Ivory Stationery Card with Brushed Gold Accent */
+        .mystery-card-slot.chosen .mystery-face-reveal {
+            background: #F5F0E6;
+            border: 2px solid #C9A84C;
+            box-shadow: 0 16px 34px rgba(0, 0, 0, 0.65);
+        }
+
+        .mystery-card-slot.chosen .mystery-face-reveal::before {
+            content: '';
+            position: absolute;
+            inset: 7px;
+            border: 1px solid rgba(138, 108, 36, 0.28);
+            border-radius: 8px;
+            pointer-events: none;
+        }
+
+        /* CHOSEN "NOTHING" CARD: Subtle Stone Paper so it feels distinct but honest */
+        .mystery-card-slot.chosen.empty-prize .mystery-face-reveal {
+            background: #E4DFD5;
+            border-color: #9A9286;
+        }
+
+        /* UNCHOSEN AUTO-REVEALED VOID CARD: Dimmed Matte Charcoal */
+        .mystery-card-slot.void .mystery-face-reveal {
+            background: #141318;
+            border: 1px dashed rgba(148, 163, 184, 0.22);
+            opacity: 0.62;
+        }
+
+        .mystery-status-tag {
+            font-family: 'Inter', sans-serif;
+            font-size: 0.62rem;
+            font-weight: 700;
+            letter-spacing: 1.4px;
+            text-transform: uppercase;
+            padding: 0.22rem 0.65rem;
+            border-radius: 4px;
+            z-index: 2;
+        }
+
+        .mystery-card-slot.chosen .mystery-status-tag {
+            background: #1A1715;
+            color: #E2C574;
+        }
+
+        .mystery-card-slot.chosen.empty-prize .mystery-status-tag {
+            background: #57524B;
+            color: #F5F0E6;
+        }
+
+        .mystery-card-slot.void .mystery-status-tag {
+            background: rgba(255, 255, 255, 0.06);
+            color: #7D7870;
+        }
+
+        .mystery-prize-title {
+            font-family: 'Playfair Display', Georgia, serif;
+            font-weight: 700;
+            font-size: 1.1rem;
+            line-height: 1.25;
+            margin: 0.35rem 0 0.35rem 0;
+            z-index: 2;
+        }
+
+        .mystery-card-slot.chosen .mystery-prize-title {
+            color: #1A1715;
+        }
+
+        .mystery-card-slot.void .mystery-prize-title {
+            color: #8F8980;
+            text-decoration: line-through;
+            text-decoration-color: rgba(143, 137, 128, 0.6);
+        }
+
+        .mystery-prize-desc {
+            font-family: 'Inter', sans-serif;
+            font-size: 0.76rem;
+            line-height: 1.45;
+            z-index: 2;
+        }
+
+        .mystery-card-slot.chosen .mystery-prize-desc {
+            color: #4D473F;
+        }
+
+        .mystery-card-slot.void .mystery-prize-desc {
+            color: #6B665F;
+        }
+
+        .mystery-card-foot {
+            font-family: 'Inter', sans-serif;
+            font-size: 0.64rem;
+            font-weight: 600;
+            letter-spacing: 1.1px;
+            text-transform: uppercase;
+            z-index: 2;
+        }
+
+        .mystery-card-slot.chosen .mystery-card-foot {
+            color: #8A6C24;
+        }
+
+        .mystery-card-slot.void .mystery-card-foot {
+            color: #5C5852;
+        }
+
+        .mystery-summary-box {
+            width: 100%;
+            margin-top: 1.5rem;
+            background: #17161C;
+            border: 1px solid rgba(201, 168, 76, 0.38);
+            border-radius: 12px;
+            padding: 1.15rem 1.25rem;
+            display: none;
+            flex-direction: column;
+            gap: 0.65rem;
+            text-align: center;
+        }
+
+        .mystery-summary-box.visible {
+            display: flex;
+        }
+
+        .mystery-summary-heading {
+            font-family: 'Playfair Display', Georgia, serif;
+            font-size: 1.12rem;
+            font-weight: 600;
+            color: #E2C574;
+        }
+
+        .mystery-summary-list {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.55rem;
+        }
+
+        .mystery-summary-chip {
+            background: #F5F0E6;
+            color: #1A1715;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.8rem;
+            font-weight: 600;
+            padding: 0.38rem 0.85rem;
+            border-radius: 6px;
+        }
+
+        .mystery-status-note {
+            font-family: 'Inter', sans-serif;
+            color: #9A9286;
+            font-size: 0.84rem;
+            margin-top: 1.15rem;
+            text-align: center;
+        }
+
+        .vip-actions {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-top: 0.25rem;
+            z-index: 10;
+        }
+
+        .btn-claim-vip {
+            background: #17151C;
+            color: #F5F0E6;
+            border: 1px solid rgba(201, 168, 76, 0.55);
+            font-family: 'Inter', sans-serif;
+            font-weight: 600;
+            font-size: 0.9rem;
+            letter-spacing: 0.4px;
+            padding: 0.85rem 1.8rem;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .btn-claim-vip:hover:not(:disabled) {
+            background: #221F29;
+            border-color: #E2C574;
+        }
+        .btn-claim-vip:disabled {
+            background: rgba(201, 168, 76, 0.14);
+            border-color: #C9A84C;
+            color: #E2C574;
+            cursor: default;
+        }
+
+        .btn-return-map-deluxe {
+            background: #D4AF37;
+            color: #12100E;
+            border: 1px solid #E5C76B;
+            font-family: 'Inter', sans-serif;
+            font-weight: 700;
+            font-size: 0.9rem;
+            letter-spacing: 0.4px;
+            padding: 0.85rem 2rem;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .btn-return-map-deluxe:hover {
+            background: #E2C574;
+        }
+
+        .vip-claimed-seal {
+            display: none;
+            position: absolute;
+            top: 18px;
+            right: 18px;
+            border: 1.5px solid #C9A84C;
+            color: #E2C574;
+            font-family: 'Inter', sans-serif;
+            font-weight: 700;
+            font-size: 0.68rem;
+            padding: 0.28rem 0.7rem;
+            border-radius: 4px;
+            transform: rotate(-8deg);
+            letter-spacing: 1.6px;
+            background: rgba(14, 13, 17, 0.94);
+            z-index: 10;
+        }
+
+        @media (max-width: 768px) {
+            .vip-title { font-size: 2.15rem; }
+            .mystery-panel { padding: 1.5rem 1.15rem; }
+            .mystery-cards-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 0.85rem;
+            }
+            .mystery-card-slot {
+                height: 226px;
+            }
+            .vip-card-container {
+                height: 315px;
+            }
+            .route-city { font-size: 1.2rem; }
+            .card-manifesto-zoom { font-size: 1.05rem; }
+        }
+
+        /* ─── RESPONSIVE BREAKPOINTS & REDUCED MOTION ─── */
+        @media (max-width: 768px) {
+            :root {
+                --reel-cell-h: 76px;
+            }
+            .jackpot-tickers {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .marquee-title { font-size: 1.5rem; }
+            .symbol-glyph { font-size: 2.15rem; }
+            .symbol-cell img.scatter-img { width: 42px; height: 42px; }
+            .payline-rail { display: none; }
+            .slot-lever-assembly { width: 46px; }
+            .controls-panel { grid-template-columns: 1fr; gap: 0.65rem; }
+            .action-row { flex-direction: column; }
+            .btn-paytable, .lever-instruction-banner { width: 100%; max-width: none; }
+            .bigwin-title { font-size: 2.35rem; }
+            .bigwin-amount { font-size: 2.5rem; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .led-bulb,
+            .bigwin-rays,
+            .bigwin-rays-secondary,
+            .payline-laser-core,
+            .symbol-cell.winning-cell .symbol-tile {
+                animation: none !important;
+            }
+        }
+    </style>
+</head>
+<body
+  data-song="../../songs/Cannon Fire (Node 3).mp3"
+  data-song-name="Casino High Stakes"
+  data-node-index="6"
+  data-reward-emoji=""
+  data-reward-title="ROYAL VAULT UNLOCKED"
+  data-reward-subtitle="You conquered the Sovereign 4x4 Casino! Your Long-Distance Care Package & Date Night Hub awaits inside the Royal Vault..."
+  data-next-label="Enter Royal Vault"
+>
+    <div class="casino-wrapper">
+        <!-- LIVE PROGRESSIVE JACKPOT METERS (REAL VEGAS CABINET TOPPER) -->
+        <div class="jackpot-tickers">
+            <div class="ticker-card grand">
+                <div class="ticker-tier">
+                    <svg class="svg-icon" style="width:13px;height:13px;" viewBox="0 0 24 24"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg>
+                    Grand Jackpot
+                </div>
+                <div class="ticker-val" id="ticker-grand">$10,000</div>
+                <div class="ticker-sub">4x Crown Wilds (100x Bet)</div>
+            </div>
+            <div class="ticker-card major">
+                <div class="ticker-tier">Major Jackpot</div>
+                <div class="ticker-val" id="ticker-major">$2,500</div>
+                <div class="ticker-sub">4x Lucky 777 (50x Bet)</div>
+            </div>
+            <div class="ticker-card minor">
+                <div class="ticker-tier">Minor Bonus</div>
+                <div class="ticker-val" id="ticker-minor">$750</div>
+                <div class="ticker-sub">4x Diamond (15x Bet)</div>
+            </div>
+            <div class="ticker-card mini">
+                <div class="ticker-tier">Scatter Bonus</div>
+                <div class="ticker-val" id="ticker-mini">8–15 Spins</div>
+                <div class="ticker-sub">3+ Scatters (2x Multiplier)</div>
+            </div>
+        </div>
+
+        <!-- MARQUEE CABINET HEADER -->
+        <div class="marquee-header">
+            <div class="marquee-brand">
+                <div class="marquee-badge-row">
+                    <span class="casino-pill">
+                        <svg class="svg-icon" style="width:13px;height:13px;" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                        Vegas 4x4 Royale Cabinet
+                    </span>
+                    <span class="casino-pill" style="background:rgba(16,185,129,0.14);border-color:rgba(16,185,129,0.5);color:#6ee7b7;">
+                        10 Active Paylines
+                    </span>
+                </div>
+                <div class="marquee-title">Sovereign 4x4 Slots</div>
+                <div class="marquee-subtitle">3 Ways to Unlock VIP Vault: Reach $10,000 • Land 3+ Rare Scatters • Complete 3 Advancements</div>
+            </div>
+
+            <!-- MODE SWITCHER + VAULT STATUS + AUDIO TOGGLE -->
+            <div class="header-controls">
+                <div class="mode-switcher" role="tablist" aria-label="Casino Game Modes">
+                    <button id="mode-cash-btn" class="btn-mode active-cash" onclick="switchSlotMode('cash')">
+                        <svg class="svg-icon" viewBox="0 0 24 24"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>
+                        Cash ($10K)
+                    </button>
+                    <button id="mode-mc-btn" class="btn-mode" onclick="switchSlotMode('mc')">
+                        <svg class="svg-icon" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+                        Gamble All MC
+                    </button>
+                </div>
+
+                <div class="goal-box" onclick="checkOrOpenVIPVault()" title="Click to inspect VIP Vault status">
+                    <div class="goal-label">Royal VIP Vault</div>
+                    <div class="goal-value" id="vip-status-goal">🔒 LOCKED</div>
+                </div>
+
+                <button class="btn-audio-toggle" id="btn-sfx-toggle" onclick="toggleCasinoSFX()" title="Toggle Casino Sound Effects" aria-label="Toggle Casino Sound Effects">
+                    <svg id="sfx-icon-on" class="svg-icon" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- MAIN 4x4 SLOT MACHINE BODY -->
+        <div class="slot-machine-body" id="slot-machine-body">
+            <!-- CHASE LED BULBS -->
+            <div class="led-lights">
+                <div class="led-bulb"></div><div class="led-bulb"></div><div class="led-bulb"></div>
+                <div class="led-bulb"></div><div class="led-bulb"></div><div class="led-bulb"></div>
+                <div class="led-bulb"></div><div class="led-bulb"></div><div class="led-bulb"></div>
+                <div class="led-bulb"></div><div class="led-bulb"></div><div class="led-bulb"></div>
+                <div class="led-bulb"></div><div class="led-bulb"></div><div class="led-bulb"></div>
+            </div>
+
+            <!-- CABINET STAGE: LEFT PAYLINE PILLS + 4x4 REEL DRUM + RIGHT PAYLINE PILLS + PULL LEVER -->
+            <div class="cabinet-stage">
+                <!-- Left Payline Indicators (1-5) -->
+                <div class="payline-rail" aria-label="Paylines 1 to 5">
+                    <div class="payline-pill" data-line="0" onmouseenter="previewPayline(0)" onmouseleave="clearPaylinePreview()" title="Payline 1: Upper Center Row">1</div>
+                    <div class="payline-pill" data-line="1" onmouseenter="previewPayline(1)" onmouseleave="clearPaylinePreview()" title="Payline 2: Lower Center Row">2</div>
+                    <div class="payline-pill" data-line="2" onmouseenter="previewPayline(2)" onmouseleave="clearPaylinePreview()" title="Payline 3: Top Row">3</div>
+                    <div class="payline-pill" data-line="3" onmouseenter="previewPayline(3)" onmouseleave="clearPaylinePreview()" title="Payline 4: Bottom Row">4</div>
+                    <div class="payline-pill" data-line="4" onmouseenter="previewPayline(4)" onmouseleave="clearPaylinePreview()" title="Payline 5: Main Diagonal">5</div>
+                </div>
+
+                <!-- 4 REELS x 4 ROWS METALLIC BEZEL & VIEWPORT -->
+                <div class="reels-frame-bezel">
+                    <div class="reels-viewport" id="reels-viewport">
+                        <div class="reel-row-guides">
+                            <div class="reel-row-guide-line"></div>
+                            <div class="reel-row-guide-line"></div>
+                            <div class="reel-row-guide-line"></div>
+                        </div>
+
+                        <!-- Animated SVG Payline Laser Layer -->
+                        <svg id="payline-svg-overlay" viewBox="0 0 400 400" preserveAspectRatio="none"></svg>
+
+                        <!-- 4 Reel Columns for 4x4 Casino Grid -->
+                        <div class="reel-column" id="reel-col-0"><div class="reel-strip" id="reel-0"></div></div>
+                        <div class="reel-column" id="reel-col-1"><div class="reel-strip" id="reel-1"></div></div>
+                        <div class="reel-column" id="reel-col-2"><div class="reel-strip" id="reel-2"></div></div>
+                        <div class="reel-column" id="reel-col-3"><div class="reel-strip" id="reel-3"></div></div>
+                    </div>
+                </div>
+
+                <!-- Right Payline Indicators (6-10) -->
+                <div class="payline-rail" aria-label="Paylines 6 to 10">
+                    <div class="payline-pill" data-line="5" onmouseenter="previewPayline(5)" onmouseleave="clearPaylinePreview()" title="Payline 6: Reverse Diagonal">6</div>
+                    <div class="payline-pill" data-line="6" onmouseenter="previewPayline(6)" onmouseleave="clearPaylinePreview()" title="Payline 7: Upper Royal Arch">7</div>
+                    <div class="payline-pill" data-line="7" onmouseenter="previewPayline(7)" onmouseleave="clearPaylinePreview()" title="Payline 8: Lower Royal Valley">8</div>
+                    <div class="payline-pill" data-line="8" onmouseenter="previewPayline(8)" onmouseleave="clearPaylinePreview()" title="Payline 9: Top Zig-Zag">9</div>
+                    <div class="payline-pill" data-line="9" onmouseenter="previewPayline(9)" onmouseleave="clearPaylinePreview()" title="Payline 10: Bottom Zig-Zag">10</div>
+                </div>
+
+                <!-- Mechanical Pull Lever -->
+                <div class="slot-lever-assembly" id="slot-lever" onclick="pullSlotLever()" title="Pull Casino Lever to Spin!">
+                    <div class="lever-mount">
+                        <div class="lever-shaft">
+                            <div class="lever-knob"></div>
+                        </div>
+                    </div>
+                    <div class="lever-label">Pull</div>
+                </div>
+            </div>
+
+            <!-- STATUS MESSAGE BANNER -->
+            <div class="status-banner" id="status-message">
+                Welcome to the Sovereign 4x4 Casino! Match 3 or 4 across 10 Paylines or land 3+ rare Scatters for Free Spins!
+            </div>
+
+            <!-- PROGRESS BAR TO $10,000 -->
+            <div class="progress-wrapper">
+                <div class="progress-meta">
+                    <span>Bankroll Progress to High Roller Goal</span>
+                    <span id="progress-label-pct">10% ($1,000 / $10,000)</span>
+                </div>
+                <div class="progress-container">
+                    <div class="progress-bar" id="progress-bar"></div>
+                </div>
+            </div>
+
+            <!-- HUD & BETTING DECK -->
+            <div class="controls-panel">
+                <!-- BALANCE CARD -->
+                <div class="hud-card">
+                    <div class="hud-label">Casino Bankroll</div>
+                    <div class="hud-value cash" id="cash-balance">$1,000</div>
+                </div>
+
+                <!-- BET ADJUSTER / FREE SPINS DISPLAY -->
+                <div class="hud-card" id="bet-hud-card">
+                    <div class="hud-label" id="bet-hud-label">Total Bet (10 Lines • $10–$200)</div>
+                    <div class="bet-control" id="bet-control-box">
+                        <button class="btn-bet" id="btn-bet-minus" aria-label="Decrease Bet">−</button>
+                        <div class="hud-value" id="bet-amount">$20</div>
+                        <button class="btn-bet" id="btn-bet-plus" aria-label="Increase Bet">+</button>
+                        <button class="btn-max-bet" id="btn-bet-max">MAX</button>
+                    </div>
+                </div>
+
+                <!-- LAST PAYOUT CARD -->
+                <div class="hud-card">
+                    <div class="hud-label">Last Win Payout</div>
+                    <div class="hud-value win" id="last-win">$0</div>
+                </div>
+            </div>
+
+            <!-- ACTION BUTTONS (NO SPIN BUTTON - LEVER ONLY!) -->
+            <div class="action-row">
+                <div class="lever-instruction-banner" id="lever-callout">
+                    <svg class="svg-icon" style="width:20px;height:20px;" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
+                    <span id="lever-callout-text">Pull the Red Casino Lever on the Right to Spin!</span>
+                </div>
+                <button class="btn-paytable" id="btn-paytable">
+                    <svg class="svg-icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                    <span>Paytable</span>
+                </button>
+                <button class="btn-paytable purple" id="btn-advancements">
+                    <svg class="svg-icon" viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+                    <span>Advancements</span>
+                </button>
+                <button class="btn-paytable amber" id="btn-quick-prize" onclick="revealVIPPrizeDirect()">
+                    <svg class="svg-icon" viewBox="0 0 24 24"><polyline points="20 12 20 22 4 22 4 12"/><rect width="20" height="5" x="2" y="7" rx="1"/><line x1="12" x2="12" y1="22" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
+                    <span>Vault Prize</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PRIZE SEQUENCER: ROYAL VAULT SECTION (NO EMOJIS) -->
+    <div id="vault-section">
+        <h2 class="vault-header-title">The Royal Vault Awaits</h2>
+        <p class="vault-subtitle">You conquered the Sovereign 4x4 Royale. Turn the vault wheel to unlock your long-distance reward.</p>
+        
+        <div class="vault-container" id="royal-vault" onclick="openRoyalVault()">
+            <svg viewBox="0 0 100 100" class="vault-svg">
+                <circle cx="50" cy="50" r="46" fill="#1f030a" stroke="#ca8a04" stroke-width="4" />
+                <circle cx="50" cy="50" r="42" fill="#2d050f" stroke="#ffd700" stroke-width="1.5" />
+                <circle cx="50" cy="10" r="2.2" fill="#ffd700" />
+                <circle cx="78" cy="22" r="2.2" fill="#ffd700" />
+                <circle cx="90" cy="50" r="2.2" fill="#ffd700" />
+                <circle cx="78" cy="78" r="2.2" fill="#ffd700" />
+                <circle cx="50" cy="90" r="2.2" fill="#ffd700" />
+                <circle cx="22" cy="78" r="2.2" fill="#ffd700" />
+                <circle cx="10" cy="50" r="2.2" fill="#ffd700" />
+                <circle cx="22" cy="22" r="2.2" fill="#ffd700" />
+                <g class="vault-door">
+                    <circle cx="50" cy="50" r="35" fill="url(#vaultGrad)" stroke="#ffd700" stroke-width="2" />
+                    <g class="vault-dial">
+                        <circle cx="50" cy="50" r="16" fill="#150206" stroke="#ca8a04" stroke-width="2" />
+                        <line x1="50" y1="36" x2="50" y2="64" stroke="#ffd700" stroke-width="3" stroke-linecap="round" />
+                        <line x1="36" y1="50" x2="64" y2="50" stroke="#ffd700" stroke-width="3" stroke-linecap="round" />
+                        <circle cx="50" cy="50" r="6" fill="#ffd700" />
+                    </g>
+                </g>
+                <defs>
+                    <radialGradient id="vaultGrad" cx="40%" cy="40%" r="60%">
+                        <stop offset="0%" stop-color="#4a0715" />
+                        <stop offset="60%" stop-color="#24030a" />
+                        <stop offset="100%" stop-color="#120106" />
+                    </radialGradient>
+                </defs>
+            </svg>
+            <div class="vault-burst-glow"></div>
+        </div>
+        <p class="vault-hint-text">Click the Vault Wheel to Open</p>
+    </div>
+
+    <!-- PRIZE SEQUENCER: ACROSS THE MILES VAULT (BESPOKE EDITORIAL LUXURY) -->
+    <div id="vip-prize-section">
+        <div class="vip-header">
+            <div class="vip-eyebrow">Node 6 Vault Reward</div>
+            <h1 class="vip-title">Across The Miles</h1>
+            <p class="vip-subtitle">
+                Your First-Class Reunion Boarding Pass is ready to check in. Below it sit six sealed cards—you have three chances to flip and keep whatever you uncover.
+            </p>
+        </div>
+
+        <!-- FIRST-CLASS REUNION BOARDING PASS (FLIPPABLE) -->
+        <div class="vip-card-container" id="vip-card-box" onclick="flipVIPCard()">
+            <div class="vip-card-inner" id="vip-card-inner">
+                <!-- Front: Bespoke Boarding Pass -->
+                <div class="vip-card-front">
+                    <div class="card-top-row">
+                        <div class="card-brand-logo">
+                            <svg class="svg-icon" viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>
+                            Sovereign Air · First Class
+                        </div>
+                        <div class="card-tier-badge">Gate: Soon</div>
+                    </div>
+
+                    <div class="boarding-route-band">
+                        <div>
+                            <div class="card-holder-label">Origin</div>
+                            <div class="route-city">Miles Apart</div>
+                            <div class="route-caption">Screen to Screen</div>
+                        </div>
+                        <div class="route-connector">
+                            <svg class="svg-icon" style="width:22px;height:22px;" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                            <span style="font-size:0.62rem; letter-spacing:1.4px; text-transform:uppercase;">Non-Stop</span>
+                        </div>
+                        <div style="text-align:right;">
+                            <div class="card-holder-label">Destination</div>
+                            <div class="route-city destination">In Your Arms</div>
+                            <div class="route-caption">Next Reunion</div>
+                        </div>
+                    </div>
+
+                    <div class="card-bottom-row">
+                        <div>
+                            <div class="card-holder-label">Passenger</div>
+                            <div class="card-holder-name">Bettina</div>
+                        </div>
+                        <div>
+                            <div class="card-holder-label">Seat</div>
+                            <div class="card-expiry-val" style="color:#E2C574;">01A</div>
+                        </div>
+                        <div class="card-expiry">
+                            <div class="card-holder-label">Status</div>
+                            <div class="card-expiry-val">Confirmed</div>
+                        </div>
+                    </div>
+                    <div class="vip-claimed-seal" id="vip-claimed-seal">CHECKED IN</div>
+                </div>
+
+                <!-- Back: Zoomed Editorial Manifesto (No Bullet Points) -->
+                <div class="vip-card-back">
+                    <div class="card-mag-strip"></div>
+                    <div class="card-back-content">
+                        <div class="card-sig-strip">
+                            <span>Boarding Authorization</span>
+                            <span class="card-sig-name">Bettina</span>
+                            <span>FLIGHT 2026</span>
+                        </div>
+                        <div class="card-manifesto-zoom">
+                            “This boarding pass entitles the holder to unlimited virtual date nights, priority late-night calls across any timezone, and one unforgettable reunion hug the moment the distance hits zero.”
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <button class="card-flip-btn" onclick="flipVIPCard()">
+            <svg class="svg-icon" style="width:15px;height:15px;" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+            Flip Boarding Pass
+        </button>
+
+        <!-- MYSTERY SURPRISE FLIP CARDS (3 CHANCES OUT OF 6) -->
+        <div class="mystery-panel">
+            <div class="mystery-panel-header">
+                <div class="mystery-panel-title-group">
+                    <h2 class="mystery-panel-title">Sealed Prize Draw</h2>
+                    <p class="mystery-panel-subtitle">
+                        Six cards are shuffled face-down. Flip <strong>three</strong> to claim your surprises—once your three picks are locked in, the remaining three reveal what you missed, but only your chosen cards are valid.
+                    </p>
+                </div>
+                <div class="mystery-chances-pill" id="mystery-chances-pill">
+                    Picks Left: <span id="mystery-chances-count">3</span> / 3
+                </div>
+            </div>
+
+            <div id="mystery-cards-grid" class="mystery-cards-grid">
+                <!-- Shuffled face-down mystery cards rendered by JS -->
+            </div>
+
+            <div class="mystery-summary-box" id="mystery-summary-box">
+                <div class="mystery-summary-heading">Your Three Valid Prizes</div>
+                <div class="mystery-summary-list" id="mystery-summary-list"></div>
+                <div style="font-size:0.78rem; color:#9A9286; margin-top:0.15rem;">
+                    Only the three ivory cards above are valid. The dimmed cards are unchosen and void.
+                </div>
+            </div>
+
+            <div class="mystery-status-note" id="scratch-status">
+                Choose any 3 sealed cards to reveal your prizes.
+            </div>
+        </div>
+
+        <!-- ACTION BUTTONS -->
+        <div class="vip-actions">
+            <button class="btn-claim-vip" id="btn-claim-vip" onclick="claimVIPPass()">
+                Check In Boarding Pass
+            </button>
+            <button class="btn-return-map-deluxe" onclick="finishNodeAndReturn()">
+                Continue to Map
+                <svg class="svg-icon" style="width:16px;height:16px;" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- ADVANCEMENTS MODAL -->
+    <div class="modal-overlay" id="advancements-modal">
+        <div class="modal-card">
+            <button class="modal-close-btn" id="adv-close-btn" aria-label="Close Advancements">&times;</button>
+            <div class="modal-title">Node 6 Casino Advancements</div>
+            <p style="color:#d1b15c; font-size:0.88rem; text-align:center;">
+                Unlock any <strong>3 of 5</strong> advancements to immediately unlock the Royal VIP Vault, or complete all 5 for 100% Casino Mastery!
+            </p>
+            <div class="paytable-grid" id="advancements-list" style="margin-top:1.1rem;"></div>
+        </div>
+    </div>
+
+    <!-- EPIC MULTI-TIER JACKPOT & BIG WIN CELEBRATION THEATER -->
+    <div id="bigwin-overlay" onclick="handleJackpotOverlayClick(event)">
+        <canvas id="jackpot-canvas"></canvas>
+        <div class="bigwin-rays"></div>
+        <div class="bigwin-rays-secondary"></div>
+        <div class="jackpot-shockwave" id="jackpot-shockwave"></div>
+
+        <div class="jackpot-stage-card" id="jackpot-stage-card" data-tier="big">
+            <!-- Ornate 3D Royal Crown Medallion -->
+            <div class="jackpot-crest-wrap">
+                <div class="jackpot-crest-ring"></div>
+                <svg class="jackpot-crown-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M8 46L4 18L20 30L32 12L44 30L60 18L56 46H8Z" fill="url(#crownGold)" stroke="#FFFBEB" stroke-width="2.5" stroke-linejoin="round"/>
+                    <rect x="8" y="48" width="48" height="7" rx="3" fill="url(#crownBase)" stroke="#FEF08A" stroke-width="2"/>
+                    <circle cx="32" cy="10" r="4" fill="#FEF08A"/>
+                    <circle cx="4" cy="16" r="3.5" fill="#F43F5E"/>
+                    <circle cx="60" cy="16" r="3.5" fill="#F43F5E"/>
+                    <circle cx="20" cy="39" r="3" fill="#A855F7"/>
+                    <circle cx="32" cy="37" r="4" fill="#EF4444"/>
+                    <circle cx="44" cy="39" r="3" fill="#A855F7"/>
+                    <defs>
+                        <linearGradient id="crownGold" x1="32" y1="12" x2="32" y2="46" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#FEF08A"/>
+                            <stop offset="50%" stop-color="#FFD700"/>
+                            <stop offset="100%" stop-color="#B45309"/>
+                        </linearGradient>
+                        <linearGradient id="crownBase" x1="8" y1="48" x2="56" y2="55" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#CA8A04"/>
+                            <stop offset="50%" stop-color="#FEF08A"/>
+                            <stop offset="100%" stop-color="#854D0E"/>
+                        </linearGradient>
+                    </defs>
+                </svg>
+            </div>
+
+            <!-- Live Escalating Tier Stepper -->
+            <div class="jackpot-tier-stepper">
+                <span class="tier-step-pill active-tier" id="step-tier-big">Big Win</span>
+                <span class="tier-step-pill" id="step-tier-mega">Mega Win</span>
+                <span class="tier-step-pill" id="step-tier-epic">Epic Jackpot</span>
+                <span class="tier-step-pill" id="step-tier-grand">Grand Sovereign</span>
+            </div>
+
+            <div class="bigwin-title" id="bigwin-title">ROYAL BIG WIN!</div>
+            <div class="bigwin-sub" id="bigwin-sub">High-Stakes 4x4 Payline Victory</div>
+
+            <div class="bigwin-odometer-box">
+                <div class="bigwin-amount" id="bigwin-amount">$0</div>
+                <div class="bigwin-multiplier-badge" id="bigwin-multiplier-badge">0.0x TOTAL BET</div>
+            </div>
+
+            <div class="bigwin-Combo-list" id="bigwin-combo-list"></div>
+
+            <button class="btn-collect-jackpot" id="btn-collect-jackpot" onclick="collectJackpotOverlay(event)">
+                <svg class="svg-icon" viewBox="0 0 24 24"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                <span id="collect-btn-label">Fast-Forward Count</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- PAYTABLE & 4x4 CASINO RULES MODAL -->
+    <div class="modal-overlay" id="paytable-modal">
+        <div class="modal-card">
+            <button class="modal-close-btn" id="modal-close-btn" aria-label="Close Paytable">&times;</button>
+            <div class="modal-title">Sovereign 4x4 Paytable & Rules</div>
+            
+            <p style="color:#e2c275; font-size:0.86rem; text-align:center; line-height:1.5;">
+                Match <strong>3 or 4 contiguous symbols</strong> from left to right (starting on Reel 1) across <strong>10 Active Paylines</strong>.<br>
+                All payouts below are shown as <strong>Line Bet Multipliers</strong> (Line Bet = Total Bet &divide; 10).
+            </p>
+
+            <div class="paytable-grid">
+                <div class="pay-item" style="border-color:#fde047; background:rgba(250,204,21,0.1);">
+                    <span class="pay-icon">👑</span>
+                    <div class="pay-info">
+                        <strong>Royal Crown WILD</strong>
+                        <span style="color:#fde047;"><strong>4 Match: 1,000x (100x Bet)</strong></span>
+                        <span>3 Match: 85x • 2 Match: 8x • 2x Wild Win!</span>
+                        <span style="color:#94a3b8;font-size:0.72rem;">Substitutes for all except Scatter</span>
+                    </div>
+                </div>
+                <div class="pay-item" style="border-color:#f0abfc; background:rgba(168,85,247,0.12);">
+                    <span class="pay-icon"><img src="../../images/scatter.png" alt="Scatter" style="width:36px; height:36px;"></span>
+                    <div class="pay-info">
+                        <strong>Rare Scatter Star</strong>
+                        <span style="color:#e879f9;"><strong>3 Scatters: 8 Free Spins + 3x Bet</strong></span>
+                        <span style="color:#fde047;"><strong>4 Scatters: 15 Spins + 25x Bet!</strong></span>
+                        <span style="color:#94a3b8;font-size:0.72rem;">Max 1 per reel • Free Spins pay 2x!</span>
+                    </div>
+                </div>
+                <div class="pay-item">
+                    <span class="pay-icon">🎰</span>
+                    <div class="pay-info">
+                        <strong>Lucky 777 (Major)</strong>
+                        <span style="color:#fca5a5;"><strong>4 Match: 500x (50x Bet)</strong></span>
+                        <span>3 Match: 50x (5.0x Bet)</span>
+                    </div>
+                </div>
+                <div class="pay-item">
+                    <span class="pay-icon">💎</span>
+                    <div class="pay-info">
+                        <strong>Royal Diamond (Minor)</strong>
+                        <span style="color:#7dd3fc;"><strong>4 Match: 180x (18x Bet)</strong></span>
+                        <span>3 Match: 26x (2.6x Bet)</span>
+                    </div>
+                </div>
+                <div class="pay-item">
+                    <span class="pay-icon">🔔</span>
+                    <div class="pay-info">
+                        <strong>Golden Bell</strong>
+                        <span><strong>4 Match: 80x (8x Bet)</strong></span>
+                        <span>3 Match: 14x (1.4x Bet)</span>
+                    </div>
+                </div>
+                <div class="pay-item">
+                    <span class="pay-icon">🍇 🍉</span>
+                    <div class="pay-info">
+                        <strong>Vintage Grape & Melon</strong>
+                        <span><strong>4 Match: 35x (3.5x Bet)</strong></span>
+                        <span>3 Match: 8x (0.8x Bet)</span>
+                    </div>
+                </div>
+                <div class="pay-item">
+                    <span class="pay-icon">🍊 🍓</span>
+                    <div class="pay-info">
+                        <strong>Citrus & Strawberry</strong>
+                        <span><strong>4 Match: 20x (2.0x Bet)</strong></span>
+                        <span>3 Match: 5x (0.5x Bet)</span>
+                    </div>
+                </div>
+                <div class="pay-item">
+                    <span class="pay-icon">🍒 🍋</span>
+                    <div class="pay-info">
+                        <strong>Cherry & Lemon</strong>
+                        <span><strong>4 Match: 12x (1.2x Bet)</strong></span>
+                        <span>3 Match: 4x • 2x 🍒 pays 2x Line!</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="paylines-mini-showcase">
+                <div style="font-size:0.78rem; color:#cbd5e1; text-align:center;">
+                    <strong>Tip:</strong> Hover over numbers <strong>1–10</strong> beside the 4x4 reels to preview each laser payline path, or press <strong>SPACEBAR</strong> to spin!
+                </div>
+                <button class="btn-paytable amber" style="margin-top:0.3rem; padding:0.55rem 1.2rem; font-size:0.8rem;" onclick="previewGrandJackpotShow()">
+                    <svg class="svg-icon" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                    <span>Preview Epic Grand Jackpot Celebration</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- AUDIO & ENGINE JS -->
+    <script src="../../js/node-engine.js"></script>
+    <script>
+        /* ══════════════════════════════════════════════════════════════════
+           SOVEREIGN 4x4 REAL CASINO SLOT ENGINE
+           ══════════════════════════════════════════════════════════════════ */
+        const REEL_COUNT = 4;
+        const ROW_COUNT = 4;
+        const STRIP_LENGTH = 36; // 36 symbols per reel strip for smooth high-speed spin physics
+
+        // Economy & State
+        let cash = 1000;
+        let currentBet = 20;
+        const MIN_BET = 10;
+        const MAX_BET = 200;
+        const TARGET_GOAL = 10000;
+        let isSpinning = false;
+        let freeSpinsRemaining = 0;
+        let totalFreeSpinWin = 0;
+        let sfxEnabled = true;
+
+        // Progressive Ticker Display Pools
+        let progressivePools = {
+            grand: 10000,
+            major: 2500,
+            minor: 750
+        };
+
+        // Current 4x4 Grid state [reelIndex 0..3][rowIndex 0..3]
+        let gridState = Array.from({ length: REEL_COUNT }, () => Array(ROW_COUNT).fill('🍒'));
+
+        // Realistic Casino Payout Table (Multipliers of Line Bet = TotalBet / 10; ~96% Total RTP)
+        const PAYOUTS = {
+            '👑': { 2: 8,   3: 85,  4: 1000, name: 'Royal Crown Wild' },
+            '🎰': { 3: 50,  4: 500, name: 'Lucky 777' },
+            '💎': { 3: 26,  4: 180, name: 'Royal Diamond' },
+            '🔔': { 3: 14,  4: 80,  name: 'Golden Bell' },
+            '🍇': { 3: 8,   4: 35,  name: 'Vintage Grape' },
+            '🍉': { 3: 8,   4: 35,  name: 'Royal Watermelon' },
+            '🍊': { 3: 5,   4: 20,  name: 'Golden Orange' },
+            '🍓': { 3: 5,   4: 20,  name: 'Ruby Strawberry' },
+            '🍒': { 2: 2,   3: 4,   4: 12,  name: 'Lucky Cherry' },
+            '🍋': { 3: 4,   4: 12,  name: 'Golden Lemon' }
+        };
+
+        // 10 Authentic 4x4 Casino Paylines (Coordinates: [reel 0..3, row 0..3])
+        const PAYLINES = [
+            { id: 1, name: 'Line 1 (Upper Center)', color: '#fde047', coords: [[0,1],[1,1],[2,1],[3,1]] },
+            { id: 2, name: 'Line 2 (Lower Center)', color: '#00ff88', coords: [[0,2],[1,2],[2,2],[3,2]] },
+            { id: 3, name: 'Line 3 (Top Row)',      color: '#38bdf8', coords: [[0,0],[1,0],[2,0],[3,0]] },
+            { id: 4, name: 'Line 4 (Bottom Row)',   color: '#f43f5e', coords: [[0,3],[1,3],[2,3],[3,3]] },
+            { id: 5, name: 'Line 5 (Main Diagonal)',color: '#c084fc', coords: [[0,0],[1,1],[2,2],[3,3]] },
+            { id: 6, name: 'Line 6 (Anti-Diagonal)',color: '#fb923c', coords: [[0,3],[1,2],[2,1],[3,0]] },
+            { id: 7, name: 'Line 7 (Royal Arch)',   color: '#2dd4bf', coords: [[0,0],[1,1],[2,1],[3,0]] },
+            { id: 8, name: 'Line 8 (Royal Valley)', color: '#f472b6', coords: [[0,3],[1,2],[2,2],[3,3]] },
+            { id: 9, name: 'Line 9 (Top Zig-Zag)',  color: '#a3e635', coords: [[0,1],[1,0],[2,1],[3,0]] },
+            { id: 10,name: 'Line 10 (Low Zig-Zag)', color: '#60a5fa', coords: [[0,2],[1,3],[2,2],[3,3]] }
+        ];
+
+        /* ── SYNTHESIZED WEB AUDIO CASINO SOUND ENGINE ── */
+        let audioCtx = null;
+        function getAudioCtx() {
+            if (!sfxEnabled) return null;
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) audioCtx = new AudioContextClass();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume().catch(() => {});
+            }
+            return audioCtx;
+        }
+
+        function playTone(freq, type, duration, vol = 0.08, delay = 0) {
+            const ctx = getAudioCtx();
+            if (!ctx) return;
+            try {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+                gain.gain.setValueAtTime(vol, ctx.currentTime + delay);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(ctx.currentTime + delay);
+                osc.stop(ctx.currentTime + delay + duration);
+            } catch (e) {}
+        }
+
+        function playReelStopSound(reelIndex, hasScatter) {
+            if (hasScatter) {
+                playTone(587.33 * (1 + reelIndex * 0.18), 'triangle', 0.28, 0.14);
+                playTone(880 * (1 + reelIndex * 0.18), 'sine', 0.32, 0.1, 0.05);
+            } else {
+                playTone(135 - reelIndex * 10, 'sine', 0.11, 0.15);
+                playTone(75, 'triangle', 0.08, 0.12);
+            }
+        }
+
+        function playWinChime(isBigWin) {
+            const notes = isBigWin
+                ? [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98]
+                : [523.25, 659.25, 783.99, 1046.5];
+            notes.forEach((n, idx) => {
+                playTone(n, 'triangle', 0.28, 0.11, idx * 0.08);
+            });
+        }
+
+        function playJackpotFanfare() {
+            const fanfare = [
+                { f: 523.25, d: 0.18, t: 0 },
+                { f: 659.25, d: 0.18, t: 0.14 },
+                { f: 783.99, d: 0.18, t: 0.28 },
+                { f: 1046.50, d: 0.45, t: 0.42 },
+                { f: 987.77, d: 0.18, t: 0.90 },
+                { f: 1046.50, d: 0.70, t: 1.08 }
+            ];
+            fanfare.forEach(n => {
+                playTone(n.f, 'sawtooth', n.d, 0.08, n.t);
+                playTone(n.f * 0.5, 'triangle', n.d, 0.1, n.t);
+            });
+        }
+
+        function toggleCasinoSFX() {
+            sfxEnabled = !sfxEnabled;
+            const btn = document.getElementById('btn-sfx-toggle');
+            if (!btn) return;
+            btn.style.opacity = sfxEnabled ? '1' : '0.45';
+            if (sfxEnabled) playTone(880, 'sine', 0.12, 0.08);
+        }
+
+        /* ── DOM ELEMENTS ── */
+        const cashBalanceEl = document.getElementById('cash-balance');
+        const betAmountEl = document.getElementById('bet-amount');
+        const lastWinEl = document.getElementById('last-win');
+        const statusMessageEl = document.getElementById('status-message');
+        const progressBarEl = document.getElementById('progress-bar');
+        const progressLabelPctEl = document.getElementById('progress-label-pct');
+        const slotLeverEl = document.getElementById('slot-lever');
+        const leverCalloutTextEl = document.getElementById('lever-callout-text');
+        const btnPaytable = document.getElementById('btn-paytable');
+        const paytableModal = document.getElementById('paytable-modal');
+        const modalCloseBtn = document.getElementById('modal-close-btn');
+        const bigwinOverlay = document.getElementById('bigwin-overlay');
+        const bigwinAmountEl = document.getElementById('bigwin-amount');
+        const betHudBox = document.getElementById('bet-control-box');
+        const paylineSvg = document.getElementById('payline-svg-overlay');
+
+        /* ── RENDER LUXURY 4x4 SYMBOL TILE ── */
+        function createSymbolElement(sym) {
+            const cell = document.createElement('div');
+            cell.className = 'symbol-cell';
+
+            const tile = document.createElement('div');
+            tile.className = 'symbol-tile';
+
+            if (sym === 'SCATTER') {
+                tile.classList.add('tier-scatter');
+                const img = document.createElement('img');
+                img.src = '../../images/scatter.png';
+                img.className = 'scatter-img';
+                img.alt = 'Scatter';
+                tile.appendChild(img);
+
+                const tag = document.createElement('span');
+                tag.className = 'symbol-tag';
+                tag.textContent = 'SCATTER';
+                tile.appendChild(tag);
+            } else {
+                const glyph = document.createElement('span');
+                glyph.className = 'symbol-glyph';
+                glyph.textContent = sym;
+                tile.appendChild(glyph);
+
+                if (sym === '👑') {
+                    tile.classList.add('tier-wild');
+                    const tag = document.createElement('span');
+                    tag.className = 'symbol-tag';
+                    tag.textContent = '2x WILD';
+                    tile.appendChild(tag);
+                } else if (sym === '🎰') {
+                    tile.classList.add('tier-jackpot');
+                    const tag = document.createElement('span');
+                    tag.className = 'symbol-tag';
+                    tag.textContent = 'JACKPOT 777';
+                    tile.appendChild(tag);
+                } else if (sym === '💎') {
+                    tile.classList.add('tier-diamond');
+                    const tag = document.createElement('span');
+                    tag.className = 'symbol-tag';
+                    tag.textContent = 'DIAMOND';
+                    tile.appendChild(tag);
+                } else if (sym === '🔔') {
+                    tile.classList.add('tier-bell');
+                    const tag = document.createElement('span');
+                    tag.className = 'symbol-tag';
+                    tag.textContent = 'GOLD BELL';
+                    tile.appendChild(tag);
+                }
+            }
+
+            cell.appendChild(tile);
+            cell.dataset.symbol = sym;
+            return cell;
+        }
+
+        /* ── REALISTIC WEIGHTED CASINO SYMBOL GENERATOR ──
+           Scatters are strictly limited to at most 1 per reel column (~1 in 75 spins for 3+ Scatters,
+           ~1 in 1,700 spins for 4 Scatters, ~10x harder than the old 7x7 grid). */
+        function sampleRandomSymbol(allowScatter = true) {
+            const rand = Math.random();
+            if (allowScatter && rand < 0.041) return 'SCATTER'; // Max 1 per reel -> ~1.34% chance of 3+ Scatters
+            if (rand < 0.080) return '👑';                      // 3.9% Royal Crown Wild (2x line sub)
+            if (rand < 0.133) return '🎰';                      // 5.3% Lucky 777
+            if (rand < 0.203) return '💎';                      // 7.0% Royal Diamond
+            if (rand < 0.298) return '🔔';                      // 9.5% Golden Bell
+            if (rand < 0.408) return '🍇';                      // 11.0% Grape
+            if (rand < 0.518) return '🍉';                      // 11.0% Watermelon
+            if (rand < 0.638) return '🍊';                      // 12.0% Orange
+            if (rand < 0.758) return '🍓';                      // 12.0% Strawberry
+            if (rand < 0.879) return '🍒';                      // 12.1% Cherry
+            return '🍋';                                        // 12.1% Lemon
+        }
+
+        function generateReelOutcomeColumn() {
+            const col = [];
+            let hasScatterInReel = false;
+            for (let row = 0; row < ROW_COUNT; row++) {
+                const sym = sampleRandomSymbol(!hasScatterInReel);
+                if (sym === 'SCATTER') hasScatterInReel = true;
+                col.push(sym);
+            }
+            return col;
+        }
+
+        /* ── INITIALIZE 4x4 REELS ── */
+        function initReels() {
+            for (let r = 0; r < REEL_COUNT; r++) {
+                const strip = document.getElementById(`reel-${r}`);
+                if (!strip) continue;
+                strip.innerHTML = '';
+                strip.style.transition = 'none';
+                strip.style.transform = 'translateY(0px)';
+
+                const initialCol = generateReelOutcomeColumn();
+                for (let i = 0; i < STRIP_LENGTH; i++) {
+                    if (i < ROW_COUNT) {
+                        strip.appendChild(createSymbolElement(initialCol[i]));
+                        gridState[r][i] = initialCol[i];
+                    } else {
+                        strip.appendChild(createSymbolElement(sampleRandomSymbol(false)));
+                    }
+                }
+            }
+            updateHUD();
+        }
+
+        function updateProgressiveTickers() {
+            const mult = currentBet / 20;
+            const grandVal = Math.round(progressivePools.grand * Math.max(1, mult * 0.5));
+            const majorVal = Math.round(progressivePools.major * Math.max(1, mult * 0.5));
+            const minorVal = Math.round(progressivePools.minor * Math.max(1, mult * 0.5));
+            const gEl = document.getElementById('ticker-grand');
+            const mEl = document.getElementById('ticker-major');
+            const minEl = document.getElementById('ticker-minor');
+            if (gEl) gEl.textContent = `$${grandVal.toLocaleString()}`;
+            if (mEl) mEl.textContent = `$${majorVal.toLocaleString()}`;
+            if (minEl) minEl.textContent = `$${minorVal.toLocaleString()}`;
+        }
+
+        function updateHUD() {
+            cashBalanceEl.textContent = `$${cash.toLocaleString()}`;
+            const pct = Math.min(100, Math.max(4, Math.round((cash / TARGET_GOAL) * 100)));
+            progressBarEl.style.width = `${pct}%`;
+            if (progressLabelPctEl) {
+                progressLabelPctEl.textContent = `${pct}% ($${cash.toLocaleString()} / $${TARGET_GOAL.toLocaleString()})`;
+            }
+
+            updateProgressiveTickers();
+
+            if (freeSpinsRemaining > 0) {
+                betHudBox.innerHTML = `<div class="hud-value free-spins">✨ ${freeSpinsRemaining} FREE SPINS (2x)</div>`;
+                if (slotLeverEl) slotLeverEl.classList.add('disabled');
+            } else {
+                betHudBox.innerHTML = `
+                    <button class="btn-bet" id="btn-bet-minus" aria-label="Decrease Bet">−</button>
+                    <div class="hud-value" id="bet-amount">$${currentBet}</div>
+                    <button class="btn-bet" id="btn-bet-plus" aria-label="Increase Bet">+</button>
+                    <button class="btn-max-bet" id="btn-bet-max">MAX</button>
+                `;
+                document.getElementById('btn-bet-minus').onclick = () => {
+                    if (isSpinning) return;
+                    const step = currentBet > 50 ? 20 : 10;
+                    if (currentBet > MIN_BET) {
+                        currentBet = Math.max(MIN_BET, currentBet - step);
+                        playTone(440, 'sine', 0.06, 0.05);
+                        updateHUD();
+                    }
+                };
+                document.getElementById('btn-bet-plus').onclick = () => {
+                    if (isSpinning) return;
+                    const step = currentBet >= 50 ? 20 : 10;
+                    if (currentBet < MAX_BET) {
+                        currentBet = Math.min(MAX_BET, currentBet + step);
+                        playTone(587, 'sine', 0.06, 0.05);
+                        updateHUD();
+                    }
+                };
+                document.getElementById('btn-bet-max').onclick = () => {
+                    if (isSpinning) return;
+                    currentBet = Math.max(MIN_BET, Math.min(MAX_BET, Math.floor(cash / 10) * 10));
+                    playTone(784, 'triangle', 0.1, 0.08);
+                    updateHUD();
+                };
+
+                const leverDisabled = isSpinning || (slotMode === 'cash' && cash < currentBet);
+                if (slotLeverEl) slotLeverEl.classList.toggle('disabled', leverDisabled);
+            }
+        }
+
+        /* ── SVG PAYLINE LASER RENDERER ── */
+        function getCellCenterSVGCoords(reel, row) {
+            const x = ((reel + 0.5) / REEL_COUNT) * 400;
+            const y = ((row + 0.5) / ROW_COUNT) * 400;
+            return [x, y];
+        }
+
+        function drawPaylineLasers(winningLineObjs) {
+            if (!paylineSvg) return;
+            paylineSvg.innerHTML = '';
+
+            winningLineObjs.forEach(lineObj => {
+                const points = lineObj.coords.map(([r, row]) => getCellCenterSVGCoords(r, row).join(',')).join(' ');
+
+                const glowPoly = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+                glowPoly.setAttribute('points', points);
+                glowPoly.setAttribute('class', 'payline-laser-bg');
+                glowPoly.setAttribute('stroke', lineObj.color);
+                paylineSvg.appendChild(glowPoly);
+
+                const corePoly = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+                corePoly.setAttribute('points', points);
+                corePoly.setAttribute('class', 'payline-laser-core');
+                corePoly.setAttribute('stroke', lineObj.color);
+                paylineSvg.appendChild(corePoly);
+
+                lineObj.coords.slice(0, lineObj.matchCount || 4).forEach(([r, row]) => {
+                    const [cx, cy] = getCellCenterSVGCoords(r, row);
+                    const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                    dot.setAttribute('cx', cx);
+                    dot.setAttribute('cy', cy);
+                    dot.setAttribute('r', '7');
+                    dot.setAttribute('fill', lineObj.color);
+                    dot.setAttribute('stroke', '#ffffff');
+                    dot.setAttribute('stroke-width', '2');
+                    paylineSvg.appendChild(dot);
+                });
+            });
+        }
+
+        function previewPayline(lineIdx) {
+            if (isSpinning) return;
+            const line = PAYLINES[lineIdx];
+            if (!line) return;
+            drawPaylineLasers([{ ...line, matchCount: 4 }]);
+        }
+
+        function clearPaylinePreview() {
+            if (isSpinning) return;
+            if (lastWinningLinesCache.length > 0) {
+                drawPaylineLasers(lastWinningLinesCache);
+            } else if (paylineSvg) {
+                paylineSvg.innerHTML = '';
+            }
+        }
+
+        let lastWinningLinesCache = [];
+
+        /* ── MODAL & MODE CONTROLS ── */
+        let slotMode = 'cash'; // 'cash' or 'mc'
+
+        function switchSlotMode(mode) {
+            if (isSpinning) return;
+            slotMode = mode;
+            const bodyEl = document.getElementById('slot-machine-body');
+            const cashBtn = document.getElementById('mode-cash-btn');
+            const mcBtn = document.getElementById('mode-mc-btn');
+
+            if (mode === 'mc') {
+                cashBtn.classList.remove('active-cash');
+                mcBtn.classList.add('active-mc');
+                bodyEl.style.boxShadow = '0 0 60px rgba(239, 68, 68, 0.65), 0 28px 80px rgba(0,0,0,0.95)';
+                bodyEl.style.borderColor = '#ef4444';
+
+                const mcVal = window.NodeEngine ? window.NodeEngine.getMikeyCoins() : 500;
+                statusMessageEl.innerHTML = `🔥 <strong>HIGH-STAKES GAMBLE ALL MODE:</strong> Pull the Red Lever to stake 🪙 <strong>${mcVal.toLocaleString()} MC</strong> on a 4x4 Super Spin!`;
+                if (leverCalloutTextEl) leverCalloutTextEl.textContent = 'Pull the Red Casino Lever on the Right to GAMBLE ALL MC!';
+                if (slotLeverEl) slotLeverEl.classList.remove('disabled');
+            } else {
+                mcBtn.classList.remove('active-mc');
+                cashBtn.classList.add('active-cash');
+                bodyEl.style.boxShadow = '';
+                bodyEl.style.borderColor = '';
+
+                statusMessageEl.textContent = 'Welcome to Sovereign 4x4 Slots! Pull the Red Lever to spin across 10 Paylines!';
+                if (leverCalloutTextEl) leverCalloutTextEl.textContent = 'Pull the Red Casino Lever on the Right to Spin!';
+                updateHUD();
+            }
+        }
+
+        btnPaytable.addEventListener('click', () => paytableModal.classList.add('active'));
+        modalCloseBtn.addEventListener('click', () => paytableModal.classList.remove('active'));
+        paytableModal.addEventListener('click', (e) => {
+            if (e.target === paytableModal) paytableModal.classList.remove('active');
+        });
+
+        /* ── LEVER-ONLY SPIN & DRAG-PULL TRIGGERS ── */
+        function pullSlotLever() {
+            if (isSpinning) return;
+            const lever = document.getElementById('slot-lever');
+            if (lever && lever.classList.contains('disabled')) return;
+            if (lever) {
+                lever.classList.add('pulled');
+                playTone(180, 'triangle', 0.14, 0.12);
+                setTimeout(() => lever.classList.remove('pulled'), 480);
+            }
+            triggerSpinAction();
+        }
+
+        function triggerSpinAction() {
+            if (isSpinning) return;
+            if (slotMode === 'mc') {
+                executeMCGambleSpin();
+            } else {
+                executeSpin();
+            }
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' && !isSpinning) {
+                const activeModal = document.querySelector('.modal-overlay.active');
+                if (activeModal) return;
+                if (bigwinOverlay.classList.contains('active')) {
+                    handleJackpotOverlayClick(e);
+                    return;
+                }
+                const casinoVisible = document.querySelector('.casino-wrapper')?.style.display !== 'none';
+                const leverDisabled = slotLeverEl && slotLeverEl.classList.contains('disabled');
+                if (casinoVisible && !leverDisabled) {
+                    e.preventDefault();
+                    pullSlotLever();
+                }
+            }
+        });
+
+        /* ── 4x4 REEL SPIN PHYSICS ENGINE WITH SCATTER SUSPENSE TEASE ── */
+        function spinReels(outcome, onComplete) {
+            clearHighlights();
+            const firstCell = document.querySelector('.symbol-cell');
+            const h = firstCell ? firstCell.getBoundingClientRect().height : (window.innerWidth <= 768 ? 76 : 102);
+            const targetOffsetY = -(STRIP_LENGTH - ROW_COUNT) * h;
+
+            // Detect if Reels 0..2 land 2 Scatters so Reel 3 enters "Scatter Tease Drumroll"
+            let scattersBeforeLastReel = 0;
+            for (let r = 0; r < REEL_COUNT - 1; r++) {
+                if (outcome[r].includes('SCATTER')) scattersBeforeLastReel++;
+            }
+            const hasScatterTease = scattersBeforeLastReel >= 2;
+
+            let maxDurationMs = 0;
+
+            for (let r = 0; r < REEL_COUNT; r++) {
+                const strip = document.getElementById(`reel-${r}`);
+                const colEl = document.getElementById(`reel-col-${r}`);
+                if (!strip) continue;
+
+                // Keep current visible 4 symbols at top of strip before scrolling down
+                const currentTopSymbols = [...gridState[r]];
+                strip.style.transition = 'none';
+                strip.style.transform = 'translateY(0px)';
+                strip.innerHTML = '';
+
+                for (let i = 0; i < STRIP_LENGTH; i++) {
+                    if (i < ROW_COUNT) {
+                        strip.appendChild(createSymbolElement(currentTopSymbols[i]));
+                    } else if (i >= STRIP_LENGTH - ROW_COUNT) {
+                        const rowIdx = i - (STRIP_LENGTH - ROW_COUNT);
+                        const finalSym = outcome[r][rowIdx];
+                        strip.appendChild(createSymbolElement(finalSym));
+                        gridState[r][rowIdx] = finalSym;
+                    } else {
+                        strip.appendChild(createSymbolElement(sampleRandomSymbol(false)));
+                    }
+                }
+
+                strip.getBoundingClientRect(); // Force layout reflow
+
+                let spinDuration = 1.25 + r * 0.32;
+                if (r === REEL_COUNT - 1 && hasScatterTease) {
+                    spinDuration += 0.95; // Extra suspense drumroll on Reel 4 when 2+ Scatters are already visible!
+                    setTimeout(() => {
+                        if (colEl) colEl.classList.add('scatter-tease');
+                        statusMessageEl.innerHTML = `⚡ <strong>SCATTER TEASE!</strong> 2 Scatters locked — waiting on Reel 4 for Free Spins!`;
+                        for (let t = 0; t < 6; t++) {
+                            playTone(440 + t * 55, 'sine', 0.12, 0.07, t * 0.15);
+                        }
+                    }, (1.25 + 2 * 0.32) * 1000);
+                }
+
+                strip.style.transition = `transform ${spinDuration}s cubic-bezier(0.12, 0.88, 0.22, 1.0)`;
+                strip.style.transform = `translateY(${targetOffsetY}px)`;
+
+                const stopTimeMs = Math.round(spinDuration * 1000);
+                if (stopTimeMs > maxDurationMs) maxDurationMs = stopTimeMs;
+
+                setTimeout(() => {
+                    if (colEl) colEl.classList.remove('scatter-tease');
+                    playReelStopSound(r, outcome[r].includes('SCATTER'));
+                }, stopTimeMs);
+            }
+
+            setTimeout(() => {
+                isSpinning = false;
+                if (typeof onComplete === 'function') onComplete();
+                updateHUD();
+            }, maxDurationMs + 120);
+        }
+
+        /* ── GAMBLE ALL MIKEYCOINS 4x4 SPIN ── */
+        function executeMCGambleSpin() {
+            if (isSpinning) return;
+            const currentCoins = window.NodeEngine ? window.NodeEngine.getMikeyCoins() : 500;
+
+            if (currentCoins <= 0) {
+                alert("You have 0 MikeyCoins! Claimed a +50 MC house cushion for you.");
+                if (window.NodeEngine) window.NodeEngine.addMikeyCoins(50, 'Casino House Cushion');
+                return;
+            }
+
+            if (!confirm(`Are you sure you want to GAMBLE ALL ${currentCoins.toLocaleString()} MikeyCoins on a single 4x4 High-Roller Spin?\n\nWin Probability: 20% • Payout: 5x to 10x Jackpot Multiplier!`)) {
+                return;
+            }
+
+            if (window.NodeEngine) window.NodeEngine.spendMikeyCoins(currentCoins);
+
+            isSpinning = true;
+            if (slotLeverEl) slotLeverEl.classList.add('disabled');
+            statusMessageEl.innerHTML = `🔥 <strong>ALL-IN 4x4 HIGH ROLLER SPINNING...</strong>`;
+
+            const winningOutcome = Math.random() < 0.20;
+            const outcome = [];
+
+            for (let r = 0; r < REEL_COUNT; r++) {
+                const col = generateReelOutcomeColumn();
+                if (winningOutcome) {
+                    col[1] = '🎰'; // Lock 4-of-a-Kind Lucky 777 across Row 2 (Payline 1)!
+                } else if (r === 3 && col[1] === '🎰') {
+                    col[1] = '🍒';
+                }
+                outcome.push(col);
+            }
+
+            spinReels(outcome, () => {
+                if (slotLeverEl) slotLeverEl.classList.remove('disabled');
+                if (winningOutcome) {
+                    const multiplier = 5 + Math.floor(Math.random() * 6); // 5x to 10x
+                    const wonCoins = currentCoins * multiplier;
+                    if (window.NodeEngine) {
+                        window.NodeEngine.addMikeyCoins(wonCoins, `🔥 GAMBLE ALL ${multiplier}x MEGA JACKPOT!`);
+                    }
+                    const winLine = { ...PAYLINES[0], matchCount: 4 };
+                    lastWinningLinesCache = [winLine];
+                    drawPaylineLasers(lastWinningLinesCache);
+                    highlightWinningCells(new Set(['0,1', '1,1', '2,1', '3,1']));
+
+                    triggerBigWinOverlay(wonCoins, currentCoins, [
+                        `🔥 ALL-IN GAMBLE JACKPOT (${multiplier}x)`,
+                        `🎰 4x Lucky 777 on Payline 1`
+                    ], 'MC');
+                    statusMessageEl.innerHTML = `🌟 <strong>GAMBLE ALL JACKPOT!</strong> Won 🪙 <strong>${wonCoins.toLocaleString()} MC</strong> (${multiplier}x Multiplier)!`;
+                } else {
+                    statusMessageEl.innerHTML = `🔥 <strong>ALL-IN GAMBLE MISSED!</strong> The house takes the pot — try again!`;
+                    setTimeout(() => {
+                        const afterBalance = window.NodeEngine ? window.NodeEngine.getMikeyCoins() : 0;
+                        if (afterBalance <= 0) {
+                            alert("Out of MikeyCoins! The Royal Pit Boss granted you a +50 MC house cushion.");
+                            if (window.NodeEngine) window.NodeEngine.addMikeyCoins(50, 'Pit Boss Cushion');
+                        }
+                    }, 900);
+                }
+            });
+        }
+
+        /* ── STANDARD 4x4 CASH / FREE SPIN EXECUTION ── */
+        let isFreeSpinRoundActive = false;
+
+        function executeSpin() {
+            if (isSpinning) return;
+            if (freeSpinsRemaining === 0 && cash < currentBet) return;
+
+            isSpinning = true;
+            isFreeSpinRoundActive = freeSpinsRemaining > 0;
+
+            if (!isFreeSpinRoundActive) {
+                cash -= currentBet;
+                // Increment progressive jackpot pools slightly with each real-money spin
+                progressivePools.grand += Math.max(1, Math.round(currentBet * 0.15));
+                progressivePools.major += Math.max(1, Math.round(currentBet * 0.08));
+                progressivePools.minor += Math.max(1, Math.round(currentBet * 0.04));
+            } else {
+                freeSpinsRemaining--;
+            }
+
+            lastWinEl.textContent = '$0';
+            statusMessageEl.innerHTML = isFreeSpinRoundActive
+                ? `✨ <strong>ROYAL FREE SPIN (2x MULTIPLIER)!</strong> (${freeSpinsRemaining} Spins Remaining)`
+                : '🎰 Spinning 4x4 Casino Drums... Good Luck!';
+            updateHUD();
+
+            const outcome = [];
+            for (let r = 0; r < REEL_COUNT; r++) {
+                outcome.push(generateReelOutcomeColumn());
+            }
+
+            spinReels(outcome, () => {
+                evaluateSpinResults(isFreeSpinRoundActive);
+            });
+        }
+
+        /* ── REALISTIC 4x4 PAYOUT & PAYLINE EVALUATION ── */
+        function evaluateSpinResults(wasFreeSpin) {
+            let totalWin = 0;
+            const winningCells = new Set();
+            const winningLinesToDraw = [];
+            const winDescriptions = [];
+            const activePillIds = new Set();
+
+            // 10 Active Paylines -> Line Bet is Total Bet / 10
+            const lineBet = currentBet / 10;
+            const freeSpinMultiplier = wasFreeSpin ? 2 : 1;
+
+            PAYLINES.forEach((lineObj, idx) => {
+                const coords = lineObj.coords;
+                const symbolsOnLine = coords.map(([r, row]) => gridState[r][row]);
+
+                // Scatters do not form line wins
+                if (symbolsOnLine[0] === 'SCATTER') return;
+
+                // Determine base target symbol (first non-Wild symbol from left, or '👑' if all Wilds)
+                let targetSym = '👑';
+                for (let i = 0; i < symbolsOnLine.length; i++) {
+                    const s = symbolsOnLine[i];
+                    if (s === 'SCATTER') break;
+                    if (s !== '👑') {
+                        targetSym = s;
+                        break;
+                    }
+                }
+
+                let matchCount = 0;
+                let usedWild = false;
+                const matchedCoords = [];
+
+                for (let i = 0; i < symbolsOnLine.length; i++) {
+                    const s = symbolsOnLine[i];
+                    if (s === targetSym || s === '👑') {
+                        matchCount++;
+                        if (s === '👑' && targetSym !== '👑') usedWild = true;
+                        matchedCoords.push(coords[i]);
+                    } else {
+                        break;
+                    }
+                }
+
+                const payoutRule = PAYOUTS[targetSym];
+                if (payoutRule && payoutRule[matchCount]) {
+                    const baseLineMult = payoutRule[matchCount];
+                    const wildBonus = usedWild ? 2 : 1;
+                    const linePayout = Math.max(1, Math.round(lineBet * baseLineMult * wildBonus * freeSpinMultiplier));
+                    totalWin += linePayout;
+
+                    matchedCoords.forEach(([r, row]) => winningCells.add(`${r},${row}`));
+                    winningLinesToDraw.push({ ...lineObj, matchCount });
+                    activePillIds.add(idx);
+
+                    const wildTag = usedWild ? ' (2x Wild)' : '';
+                    const fsTag = freeSpinMultiplier > 1 ? ' (2x FS)' : '';
+                    winDescriptions.push(`${lineObj.name}: ${matchCount}x ${targetSym}${wildTag}${fsTag} (+$${linePayout.toLocaleString()})`);
+                }
+            });
+
+            // 2. Evaluate Rare Scatter Symbols across the 4x4 Matrix (Max 1 per reel -> 0 to 4 Scatters)
+            let scatterCount = 0;
+            const scatterCoords = [];
+            for (let r = 0; r < REEL_COUNT; r++) {
+                for (let row = 0; row < ROW_COUNT; row++) {
+                    if (gridState[r][row] === 'SCATTER') {
+                        scatterCount++;
+                        scatterCoords.push([r, row]);
+                    }
+                }
+            }
+
+            if (scatterCount >= 3) {
+                scatterCoords.forEach(([r, row]) => winningCells.add(`${r},${row}`));
+                const bonusSpins = scatterCount === 4 ? 15 : 8;
+                const scatterCashMult = scatterCount === 4 ? 25 : 3;
+                const scatterPayout = currentBet * scatterCashMult;
+
+                freeSpinsRemaining += bonusSpins;
+                totalWin += scatterPayout;
+
+                winDescriptions.unshift(`🌟 ${scatterCount} SCATTERS: +${bonusSpins} Free Spins & +$${scatterPayout.toLocaleString()} Bonus!`);
+                unlockAdvancement('slot_scatter');
+                checkVIPUnlockConditions('scatter');
+            }
+
+            // 3. Process Win Payouts, Laser Paylines, and Multi-Tier Jackpot Overlay
+            lastWinningLinesCache = winningLinesToDraw;
+            drawPaylineLasers(winningLinesToDraw);
+            highlightPaylinePills(activePillIds);
+
+            if (totalWin > 0) {
+                cash += totalWin;
+                if (wasFreeSpin) totalFreeSpinWin += totalWin;
+                lastWinEl.textContent = `+$${totalWin.toLocaleString()}`;
+                highlightWinningCells(winningCells);
+
+                const betMult = totalWin / currentBet;
+                // Trigger Epic Multi-Tier Celebration Overlay on any Big Win (>= 4x Bet) or Scatter Bonus
+                if (betMult >= 4 || scatterCount >= 3) {
+                    playJackpotFanfare();
+                    triggerBigWinOverlay(totalWin, currentBet, winDescriptions, 'CASH');
+                    unlockAdvancement('slot_big_win');
+                } else {
+                    playWinChime(false);
+                    const summary = winDescriptions[0] || `Paid +$${totalWin.toLocaleString()}`;
+                    statusMessageEl.innerHTML = `🎉 <strong>WINNER!</strong> Paid <strong style="color:#00ff88;">+$${totalWin.toLocaleString()}</strong> (${betMult.toFixed(1)}x Bet) • ${summary}`;
+                }
+
+                if (cash >= 5000) unlockAdvancement('slot_5k');
+
+                if (window.NodeEngine && window.NodeEngine.spawnCoins) {
+                    window.NodeEngine.spawnCoins();
+                }
+            } else {
+                if (scatterCount === 2) {
+                    statusMessageEl.innerHTML = `✨ Close! Landed <strong>2 Scatters</strong> — need 3+ Scatters on the 4x4 grid for Free Spins!`;
+                } else {
+                    statusMessageEl.textContent = freeSpinsRemaining > 0
+                        ? `Free Spin complete • ${freeSpinsRemaining} Free Spins remaining.`
+                        : 'No payline match on the 4x4 matrix. Spin again!';
+                }
+            }
+
+            if (currentBet >= MAX_BET) unlockAdvancement('slot_high_roller');
+
+            // 4. Schedule Next Free Spin (pauses automatically while Jackpot Overlay is open)
+            if (freeSpinsRemaining > 0 && !isSpinning) {
+                scheduleNextFreeSpin();
+            }
+
+            // 5. Check Bankroll Goal & Multi-Path VIP Unlock
+            if (cash >= TARGET_GOAL) {
+                unlockAdvancement('slot_10k');
+                checkVIPUnlockConditions('balance');
+            } else {
+                checkVIPUnlockConditions('spin');
+            }
+
+            if (cash < MIN_BET && freeSpinsRemaining === 0) {
+                setTimeout(() => {
+                    alert("Out of casino chips! The Royal Cashier reset your bankroll to $1,000 so you can keep spinning.");
+                    cash = 1000;
+                    currentBet = 20;
+                    updateHUD();
+                    statusMessageEl.textContent = "Bankroll replenished to $1,000. Good luck!";
+                }, 1100);
+            }
+        }
+
+        let freeSpinTimer = null;
+        function scheduleNextFreeSpin() {
+            if (freeSpinTimer) clearTimeout(freeSpinTimer);
+            const checkAndSpin = () => {
+                if (bigwinOverlay.classList.contains('active')) {
+                    freeSpinTimer = setTimeout(checkAndSpin, 600);
+                } else if (freeSpinsRemaining > 0 && !isSpinning) {
+                    executeSpin();
+                }
+            };
+            freeSpinTimer = setTimeout(checkAndSpin, 1900);
+        }
+
+        /* ── ADVANCEMENTS SYSTEM ── */
+        const NODE6_ADVANCEMENTS = [
+            { id: 'slot_high_roller', title: '🎰 High Roller', desc: 'Spin the 4x4 reels with $200 Max Bet' },
+            { id: 'slot_scatter',     title: '👑 Scatter Queen', desc: 'Land 3+ Rare Scatters to trigger Free Spins' },
+            { id: 'slot_big_win',     title: '💥 Jackpot Winner', desc: 'Hit a Big Win or Jackpot payout (≥ 4x Total Bet)' },
+            { id: 'slot_5k',          title: '💎 High Net Worth', desc: 'Build your casino bankroll to $5,000' },
+            { id: 'slot_10k',         title: '🏆 Sovereign Legend', desc: 'Reach the $10,000 Grand Bankroll Goal' }
+        ];
+
+        function getUnlockedAdvancements() {
+            return JSON.parse(localStorage.getItem('node6_advancements') || '[]');
+        }
+
+        function unlockAdvancement(id) {
+            const unlocked = getUnlockedAdvancements();
+            if (!unlocked.includes(id)) {
+                unlocked.push(id);
+                localStorage.setItem('node6_advancements', JSON.stringify(unlocked));
+            }
+            const adv = NODE6_ADVANCEMENTS.find(a => a.id === id);
+            if (adv && window.NodeEngine && window.NodeEngine.unlockAchievement) {
+                const icon = adv.title.split(' ')[0];
+                window.NodeEngine.unlockAchievement(6, adv.id, adv.title, adv.desc, icon);
+                setTimeout(() => checkVIPUnlockConditions('advancement'), 600);
+            }
+        }
+
+        function renderAdvancements() {
+            const listEl = document.getElementById('advancements-list');
+            if (!listEl) return;
+            const unlocked = getUnlockedAdvancements();
+
+            listEl.innerHTML = NODE6_ADVANCEMENTS.map(adv => {
+                const isDone = unlocked.includes(adv.id);
+                return `
+                    <div class="pay-item" style="${isDone ? 'border-color:#00ff88; background:rgba(0,255,136,0.14);' : 'opacity:0.65;'}">
+                        <span class="pay-icon">${isDone ? '✅' : '🔒'}</span>
+                        <div class="pay-info">
+                            <strong style="color:${isDone ? '#00ff88' : '#e2e8f0'}">${adv.title}</strong>
+                            <span style="font-size:0.76rem; color:#cbd5e1;">${adv.desc}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        document.getElementById('btn-advancements').addEventListener('click', () => {
+            renderAdvancements();
+            document.getElementById('advancements-modal').classList.add('active');
+        });
+        document.getElementById('adv-close-btn').addEventListener('click', () => {
+            document.getElementById('advancements-modal').classList.remove('active');
+        });
+
+        /* ══════════════════════════════════════════════════════════════════
+           EPIC MULTI-TIER JACKPOT & BIG WIN CELEBRATION ENGINE
+           (60FPS HTML5 Canvas Coins/Fireworks + Dynamic Tier Escalation)
+           ══════════════════════════════════════════════════════════════════ */
+        let jackpotAnimFrame = null;
+        let jackpotCountTimer = null;
+        let jackpotTargetAmount = 0;
+        let jackpotCurrentAmount = 0;
+        let jackpotIsCounting = false;
+        let jackpotCurrency = 'CASH';
+        let jackpotAutoCloseTimer = null;
+
+        const TIER_CONFIGS = {
+            big: {
+                key: 'big',
+                title: 'ROYAL BIG WIN!',
+                sub: 'High-Stakes 4x4 Payline Victory!',
+                pillId: 'step-tier-big'
+            },
+            mega: {
+                key: 'mega',
+                title: 'SOVEREIGN MEGA WIN!',
+                sub: 'Electrifying Multi-Line Casino Surge!',
+                pillId: 'step-tier-mega'
+            },
+            epic: {
+                key: 'epic',
+                title: 'EPIC CASINO JACKPOT!',
+                sub: 'Massive High-Roller Vault Breaker!',
+                pillId: 'step-tier-epic'
+            },
+            grand: {
+                key: 'grand',
+                title: 'GRAND SOVEREIGN JACKPOT!',
+                sub: 'Supreme 4x4 Royal Casino Legend!',
+                pillId: 'step-tier-grand'
+            }
+        };
+
+        function getTierForMultiplier(mult) {
+            if (mult >= 45) return TIER_CONFIGS.grand;
+            if (mult >= 20) return TIER_CONFIGS.epic;
+            if (mult >= 10) return TIER_CONFIGS.mega;
+            return TIER_CONFIGS.big;
+        }
+
+        function applyJackpotTierVisuals(tierObj) {
+            const card = document.getElementById('jackpot-stage-card');
+            const titleEl = document.getElementById('bigwin-title');
+            const subEl = document.getElementById('bigwin-sub');
+            const shockwave = document.getElementById('jackpot-shockwave');
+
+            if (card && card.dataset.tier !== tierObj.key) {
+                card.dataset.tier = tierObj.key;
+                if (shockwave) {
+                    shockwave.classList.remove('burst');
+                    void shockwave.offsetWidth;
+                    shockwave.classList.add('burst');
+                }
+                playTone(784, 'triangle', 0.22, 0.12);
+                playTone(1174.66, 'sine', 0.3, 0.1, 0.05);
+            }
+
+            if (titleEl) titleEl.textContent = tierObj.title;
+            if (subEl) subEl.textContent = tierObj.sub;
+
+            ['step-tier-big', 'step-tier-mega', 'step-tier-epic', 'step-tier-grand'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.toggle('active-tier', id === tierObj.pillId);
+            });
+        }
+
+        function startJackpotCanvasParticles() {
+            const canvas = document.getElementById('jackpot-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return;
+
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const particles = [];
+            const colors = ['#ffd700', '#fef08a', '#f43f5e', '#c084fc', '#00ff88', '#38bdf8'];
+
+            function spawnParticle(isCoin) {
+                const fromLeft = Math.random() < 0.5;
+                return {
+                    isCoin,
+                    x: isCoin ? (fromLeft ? canvas.width * 0.15 : canvas.width * 0.85) + (Math.random() - 0.5) * 140 : Math.random() * canvas.width,
+                    y: isCoin ? canvas.height + 20 : -20,
+                    vx: isCoin ? (fromLeft ? 2 + Math.random() * 6 : -2 - Math.random() * 6) : (Math.random() - 0.5) * 3,
+                    vy: isCoin ? -(13 + Math.random() * 9) : (2 + Math.random() * 4),
+                    gravity: isCoin ? 0.32 : 0.04,
+                    size: isCoin ? 13 + Math.random() * 8 : 6 + Math.random() * 6,
+                    angle: Math.random() * Math.PI * 2,
+                    spinSpeed: (Math.random() - 0.5) * 0.22,
+                    color: colors[Math.floor(Math.random() * colors.length)]
+                };
+            }
+
+            for (let i = 0; i < 65; i++) {
+                particles.push(spawnParticle(i % 2 === 0));
+            }
+
+            function renderFrame() {
+                if (!bigwinOverlay.classList.contains('active')) return;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                if (particles.length < 110 && Math.random() < 0.65) {
+                    particles.push(spawnParticle(Math.random() < 0.55));
+                }
+
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    const p = particles[i];
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += p.gravity;
+                    p.angle += p.spinSpeed;
+
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate(p.angle);
+
+                    if (p.isCoin) {
+                        const scaleX = Math.max(0.25, Math.abs(Math.cos(p.angle)));
+                        ctx.scale(scaleX, 1);
+                        ctx.beginPath();
+                        ctx.arc(0, 0, p.size, 0, Math.PI * 2);
+                        ctx.fillStyle = '#ffd700';
+                        ctx.fill();
+                        ctx.lineWidth = 2;
+                        ctx.strokeStyle = '#fef08a';
+                        ctx.stroke();
+
+                        ctx.beginPath();
+                        ctx.arc(0, 0, p.size * 0.68, 0, Math.PI * 2);
+                        ctx.strokeStyle = '#b45309';
+                        ctx.lineWidth = 1.2;
+                        ctx.stroke();
+                    } else {
+                        ctx.fillStyle = p.color;
+                        ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size * 0.55);
+                    }
+                    ctx.restore();
+
+                    if (p.y > canvas.height + 60) {
+                        particles.splice(i, 1);
+                    }
+                }
+
+                jackpotAnimFrame = requestAnimationFrame(renderFrame);
+            }
+
+            if (jackpotAnimFrame) cancelAnimationFrame(jackpotAnimFrame);
+            jackpotAnimFrame = requestAnimationFrame(renderFrame);
+        }
+
+        function formatJackpotCurrency(val, currency) {
+            return currency === 'MC' ? `🪙 ${val.toLocaleString()} MC` : `$${val.toLocaleString()}`;
+        }
+
+        function triggerBigWinOverlay(amount, baseBet = currentBet, comboDescriptions = [], currency = 'CASH') {
+            if (jackpotCountTimer) clearInterval(jackpotCountTimer);
+            if (jackpotAutoCloseTimer) clearTimeout(jackpotAutoCloseTimer);
+
+            jackpotTargetAmount = amount;
+            jackpotCurrentAmount = 0;
+            jackpotIsCounting = true;
+            jackpotCurrency = currency;
+
+            const finalMult = Math.max(1, amount / Math.max(1, baseBet));
+            const multBadgeEl = document.getElementById('bigwin-multiplier-badge');
+            const comboListEl = document.getElementById('bigwin-combo-list');
+            const collectLabelEl = document.getElementById('collect-btn-label');
+
+            applyJackpotTierVisuals(TIER_CONFIGS.big);
+            bigwinAmountEl.textContent = formatJackpotCurrency(0, currency);
+            if (multBadgeEl) multBadgeEl.textContent = `0.0x TOTAL BET`;
+            if (collectLabelEl) collectLabelEl.textContent = 'Fast-Forward Roll-Up';
+
+            if (comboListEl) {
+                const items = comboDescriptions.length > 0
+                    ? comboDescriptions.slice(0, 4)
+                    : [`4x4 High-Stakes Jackpot Payout (${finalMult.toFixed(1)}x Bet)`];
+                comboListEl.innerHTML = items.map(desc => `<span class="win-combo-chip">✨ ${desc}</span>`).join('');
+            }
+
+            bigwinOverlay.classList.add('active');
+            startJackpotCanvasParticles();
+
+            const totalTicks = 55;
+            let tick = 0;
+            jackpotCountTimer = setInterval(() => {
+                tick++;
+                const progress = Math.min(1, tick / totalTicks);
+                const eased = 1 - Math.pow(1 - progress, 2.2);
+                jackpotCurrentAmount = Math.round(amount * eased);
+                const currentMult = (jackpotCurrentAmount / Math.max(1, baseBet));
+
+                bigwinAmountEl.textContent = formatJackpotCurrency(jackpotCurrentAmount, currency);
+                if (multBadgeEl) multBadgeEl.textContent = `${currentMult.toFixed(1)}x TOTAL BET`;
+
+                // Escalate Tier live as the odometer climbs!
+                applyJackpotTierVisuals(getTierForMultiplier(currentMult));
+
+                if (tick % 4 === 0) {
+                    playTone(420 + progress * 520, 'sine', 0.05, 0.04);
+                }
+
+                if (progress >= 1) {
+                    finishJackpotCountUp(baseBet);
+                }
+            }, 42);
+        }
+
+        function finishJackpotCountUp(baseBet = currentBet) {
+            if (jackpotCountTimer) clearInterval(jackpotCountTimer);
+            jackpotIsCounting = false;
+            jackpotCurrentAmount = jackpotTargetAmount;
+
+            const finalMult = jackpotTargetAmount / Math.max(1, baseBet);
+            applyJackpotTierVisuals(getTierForMultiplier(finalMult));
+
+            bigwinAmountEl.textContent = formatJackpotCurrency(jackpotTargetAmount, jackpotCurrency);
+            const multBadgeEl = document.getElementById('bigwin-multiplier-badge');
+            if (multBadgeEl) multBadgeEl.textContent = `${finalMult.toFixed(1)}x TOTAL BET`;
+
+            const collectLabelEl = document.getElementById('collect-btn-label');
+            if (collectLabelEl) collectLabelEl.textContent = 'Collect Jackpot Winnings';
+
+            const shockwave = document.getElementById('jackpot-shockwave');
+            if (shockwave) {
+                shockwave.classList.remove('burst');
+                void shockwave.offsetWidth;
+                shockwave.classList.add('burst');
+            }
+
+            // Auto-close after 5.5s if user doesn't click early
+            jackpotAutoCloseTimer = setTimeout(() => {
+                closeJackpotOverlay();
+            }, 5500);
+        }
+
+        function handleJackpotOverlayClick(e) {
+            if (jackpotIsCounting) {
+                finishJackpotCountUp(currentBet);
+            } else {
+                closeJackpotOverlay();
+            }
+        }
+
+        function collectJackpotOverlay(e) {
+            if (e) e.stopPropagation();
+            if (jackpotIsCounting) {
+                finishJackpotCountUp(currentBet);
+            } else {
+                closeJackpotOverlay();
+            }
+        }
+
+        function closeJackpotOverlay() {
+            if (jackpotCountTimer) clearInterval(jackpotCountTimer);
+            if (jackpotAutoCloseTimer) clearTimeout(jackpotAutoCloseTimer);
+            jackpotIsCounting = false;
+            bigwinOverlay.classList.remove('active');
+            if (jackpotAnimFrame) cancelAnimationFrame(jackpotAnimFrame);
+        }
+
+        function previewGrandJackpotShow() {
+            paytableModal.classList.remove('active');
+            playJackpotFanfare();
+            triggerBigWinOverlay(currentBet * 60, currentBet, [
+                'Line 1: 4x 👑 Royal Crown Wilds (GRAND JACKPOT)',
+                'Line 5: 4x 🎰 Lucky 777 (2x Wild Multiplier)',
+                '🌟 4x Rare Scatters (+15 Royal Free Spins)'
+            ], 'CASH');
+        }
+
+        function clearHighlights() {
+            document.querySelectorAll('.symbol-cell').forEach(el => el.classList.remove('winning-cell'));
+            document.querySelectorAll('.payline-pill').forEach(el => el.classList.remove('active-line'));
+            lastWinningLinesCache = [];
+            if (paylineSvg) paylineSvg.innerHTML = '';
+        }
+
+        function highlightPaylinePills(pillSet) {
+            document.querySelectorAll('.payline-pill').forEach(el => {
+                const idx = parseInt(el.dataset.line, 10);
+                el.classList.toggle('active-line', pillSet.has(idx));
+            });
+        }
+
+        function highlightWinningCells(cellSet) {
+            cellSet.forEach(key => {
+                const [r, row] = key.split(',').map(Number);
+                const strip = document.getElementById(`reel-${r}`);
+                if (strip) {
+                    const targetIdx = STRIP_LENGTH - ROW_COUNT + row;
+                    const cell = strip.children[targetIdx];
+                    if (cell) cell.classList.add('winning-cell');
+                }
+            });
+        }
+
+        /* ── MULTI-PATH VIP PRIZE UNLOCK CONDITIONS ── */
+        let hasUnlockedVIP = localStorage.getItem('node6_vip_unlocked') === 'true';
+
+        function updateVIPStatusHUD() {
+            const statusGoalEl = document.getElementById('vip-status-goal');
+            if (!statusGoalEl) return;
+            if (hasUnlockedVIP) {
+                statusGoalEl.innerHTML = '🔓 UNLOCKED! (Open)';
+                statusGoalEl.style.color = '#00ff88';
+                statusGoalEl.style.textShadow = '0 0 10px rgba(0,255,136,0.6)';
+            } else {
+                statusGoalEl.innerHTML = `🔒 $${cash.toLocaleString()} / $10K`;
+                statusGoalEl.style.color = '#ffd700';
+            }
+        }
+
+        function checkVIPUnlockConditions(triggerType) {
+            if (hasUnlockedVIP) {
+                updateVIPStatusHUD();
+                return;
+            }
+
+            const advCount = getUnlockedAdvancements().length;
+            let conditionMet = false;
+            let reasonTitle = '';
+            let reasonDesc = '';
+
+            if (cash >= TARGET_GOAL) {
+                conditionMet = true;
+                reasonTitle = 'JACKPOT HIGH ROLLER! ($10,000)';
+                reasonDesc = 'You reached the $10,000 casino bankroll objective!';
+            } else if (triggerType === 'scatter') {
+                conditionMet = true;
+                reasonTitle = 'ROYAL SCATTER QUEEN!';
+                reasonDesc = 'You landed 3+ rare Scatter symbols on the 4x4 matrix for Free Spins!';
+            } else if (advCount >= 3) {
+                conditionMet = true;
+                reasonTitle = 'CASINO MASTER! (3 Advancements)';
+                reasonDesc = `You completed ${advCount} casino advancements!`;
+            }
+
+            if (conditionMet) {
+                hasUnlockedVIP = true;
+                localStorage.setItem('node6_vip_unlocked', 'true');
+                updateVIPStatusHUD();
+                statusMessageEl.innerHTML = `👑 <strong>VIP REWARD UNLOCKED!</strong> ${reasonTitle}`;
+
+                setTimeout(() => {
+                    if (window.NodeEngine) {
+                        const titleEl = document.getElementById('reward-title');
+                        const subtitleEl = document.getElementById('reward-subtitle');
+                        if (titleEl) titleEl.textContent = `👑 ${reasonTitle}`;
+                        if (subtitleEl) subtitleEl.textContent = `${reasonDesc} The Sovereign VIP Pass & Scratchcard await inside the Royal Vault!`;
+                        NodeEngine.showReward();
+                        hookRewardButton();
+                    }
+                }, 1400);
+            } else {
+                updateVIPStatusHUD();
+            }
+        }
+
+        function checkOrOpenVIPVault() {
+            if (hasUnlockedVIP) {
+                openVaultSection();
+            } else {
+                alert("🔒 The Royal Vault is currently locked!\n\n3 Ways to Unlock the VIP Prize:\n1. Reach $10,000 Cash Bankroll\n2. Land 3+ rare Scatter symbols (Free Spins)\n3. Unlock any 3 Casino Advancements\n\nOr click the 'VIP Prize' button to inspect!");
+            }
+        }
+
+        /* ── 3D FLIPPABLE BLACK CARD & VIP PASS LOGIC ── */
+        let isCardFlipped = false;
+        function flipVIPCard() {
+            const inner = document.getElementById('vip-card-inner');
+            if (!inner) return;
+            isCardFlipped = !isCardFlipped;
+            inner.classList.toggle('flipped', isCardFlipped);
+        }
+
+        function claimVIPPass() {
+            const seal = document.getElementById('vip-claimed-seal');
+            const claimBtn = document.getElementById('btn-claim-vip');
+            if (seal) seal.style.display = 'block';
+            if (claimBtn) {
+                claimBtn.textContent = 'Boarding Pass Checked In';
+                claimBtn.disabled = true;
+            }
+            if (window.NodeEngine && window.NodeEngine.spawnCoins) {
+                window.NodeEngine.spawnCoins();
+            }
+        }
+
+        /* ── MYSTERY SURPRISE FLIP CARD GAME (3 CHANCES OUT OF 6) ── */
+        const MYSTERY_PRIZE_POOL = [
+            {
+                id: 'surprise',
+                title: 'Surprise',
+                desc: 'A secret surprise kept under wraps until I reveal it to you.',
+                foot: 'Valid Prize'
+            },
+            {
+                id: 'mikeycoins_5000',
+                title: '5,000 MikeyCoins',
+                desc: 'Instant +5,000 MikeyCoins added straight to your balance.',
+                foot: '+5,000 MC Reward',
+                coins: 5000
+            },
+            {
+                id: 'nothing',
+                title: 'Nothing',
+                desc: 'An empty card—no prize inside this one.',
+                foot: 'Empty Draw',
+                isEmpty: true
+            },
+            {
+                id: 'password',
+                title: 'Remind You My Password',
+                desc: 'Whenever you need it, I will remind you my password right away.',
+                foot: 'Valid Prize'
+            },
+            {
+                id: 'confess',
+                title: 'Confess You Something',
+                desc: 'One honest confession I have been keeping to myself.',
+                foot: 'Valid Prize'
+            },
+            {
+                id: 'do_something',
+                title: 'I Will Do Something You Want',
+                desc: 'Name anything you want me to do for you, and I will do it.',
+                foot: 'Valid Prize'
+            }
+        ];
+
+        const ROMAN_NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+        const MAX_MYSTERY_PICKS = 3;
+        let mysteryDeck = [];
+        let chosenCardIndices = [];
+        let mysteryDeckInitialized = false;
+        let mysteryGameFinished = false;
+        let mysteryCoinsAwarded = false;
+
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function initScratchCard() {
+            if (mysteryDeckInitialized) return;
+            const gridEl = document.getElementById('mystery-cards-grid');
+            if (!gridEl) return;
+
+            mysteryDeckInitialized = true;
+            mysteryDeck = shuffleArray(MYSTERY_PRIZE_POOL);
+            chosenCardIndices = [];
+            mysteryGameFinished = false;
+
+            gridEl.innerHTML = mysteryDeck.map((prize, idx) => `
+                <div class="mystery-card-slot" id="mystery-card-${idx}" onclick="pickMysteryCard(${idx})" role="button" tabindex="0" aria-label="Flip Sealed Card ${ROMAN_NUMERALS[idx]}">
+                    <div class="mystery-card-inner">
+                        <div class="mystery-face mystery-face-cover">
+                            <div class="mystery-roman">${ROMAN_NUMERALS[idx]}</div>
+                            <div class="mystery-cover-divider"></div>
+                            <div class="mystery-cover-hint">Tap to Flip</div>
+                        </div>
+                        <div class="mystery-face mystery-face-reveal">
+                            <span class="mystery-status-tag" id="mystery-tag-${idx}">REVEALED</span>
+                            <div>
+                                <div class="mystery-prize-title">${prize.title}</div>
+                                <div class="mystery-prize-desc">${prize.desc}</div>
+                            </div>
+                            <div class="mystery-card-foot">${prize.foot}</div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function pickMysteryCard(idx) {
+            if (mysteryGameFinished) return;
+            if (chosenCardIndices.includes(idx)) return;
+            if (chosenCardIndices.length >= MAX_MYSTERY_PICKS) return;
+
+            const cardEl = document.getElementById(`mystery-card-${idx}`);
+            const tagEl = document.getElementById(`mystery-tag-${idx}`);
+            if (!cardEl) return;
+
+            const prize = mysteryDeck[idx];
+            chosenCardIndices.push(idx);
+            cardEl.classList.add('flipped', 'chosen', 'locked');
+            if (prize.isEmpty) {
+                cardEl.classList.add('empty-prize');
+                if (tagEl) tagEl.textContent = 'CHOSEN · EMPTY';
+                playTone(260, 'sine', 0.16, 0.08);
+            } else {
+                if (tagEl) tagEl.textContent = 'VALID PRIZE';
+                playTone(740 + chosenCardIndices.length * 100, 'triangle', 0.16, 0.1);
+            }
+
+            // If she flipped the 5,000 MikeyCoins card, add 5,000 MC to her balance immediately!
+            if (prize.coins && !mysteryCoinsAwarded) {
+                mysteryCoinsAwarded = true;
+                if (window.NodeEngine) {
+                    window.NodeEngine.addMikeyCoins(prize.coins, 'Vault Mystery Card: 5,000 MikeyCoins');
+                    if (window.NodeEngine.spawnCoins) window.NodeEngine.spawnCoins();
+                }
+            }
+
+            const remaining = MAX_MYSTERY_PICKS - chosenCardIndices.length;
+            const countEl = document.getElementById('mystery-chances-count');
+            const pillEl = document.getElementById('mystery-chances-pill');
+            const statusEl = document.getElementById('scratch-status');
+
+            if (countEl) countEl.textContent = String(remaining);
+
+            if (remaining > 0) {
+                if (statusEl) {
+                    if (prize.coins) {
+                        statusEl.textContent = `You uncovered 5,000 MikeyCoins (+5,000 MC added to your balance). ${remaining} ${remaining === 1 ? 'pick' : 'picks'} remaining.`;
+                        statusEl.style.color = '#E2C574';
+                    } else if (prize.isEmpty) {
+                        statusEl.textContent = `Empty card—nothing inside. ${remaining} ${remaining === 1 ? 'pick' : 'picks'} remaining.`;
+                        statusEl.style.color = '#A69E91';
+                    } else {
+                        statusEl.textContent = `You unlocked "${prize.title}". ${remaining} ${remaining === 1 ? 'pick' : 'picks'} remaining.`;
+                        statusEl.style.color = '#F5F0E6';
+                    }
+                }
+            } else {
+                mysteryGameFinished = true;
+                if (pillEl) {
+                    pillEl.classList.add('complete');
+                    pillEl.textContent = '3 / 3 Locked · Revealing Rest';
+                }
+                if (statusEl) {
+                    statusEl.textContent = 'All 3 chances used. Flipping the remaining cards to show what else was hidden...';
+                    statusEl.style.color = '#E2C574';
+                }
+
+                document.querySelectorAll('.mystery-card-slot').forEach(el => el.classList.add('locked'));
+
+                const unchosen = [];
+                for (let i = 0; i < mysteryDeck.length; i++) {
+                    if (!chosenCardIndices.includes(i)) unchosen.push(i);
+                }
+
+                unchosen.forEach((uIdx, order) => {
+                    setTimeout(() => {
+                        const uCard = document.getElementById(`mystery-card-${uIdx}`);
+                        const uTag = document.getElementById(`mystery-tag-${uIdx}`);
+                        if (uTag) uTag.textContent = 'NOT CHOSEN';
+                        if (uCard) uCard.classList.add('flipped', 'void');
+                        playTone(300 - order * 22, 'sine', 0.1, 0.05);
+                    }, 650 + order * 380);
+                });
+
+                setTimeout(() => {
+                    if (pillEl) pillEl.textContent = '3 Valid Prizes Locked';
+                    const summaryBox = document.getElementById('mystery-summary-box');
+                    const summaryList = document.getElementById('mystery-summary-list');
+                    if (summaryList) {
+                        summaryList.innerHTML = chosenCardIndices
+                            .map(cIdx => `<span class="mystery-summary-chip">${mysteryDeck[cIdx].title}</span>`)
+                            .join('');
+                    }
+                    if (summaryBox) summaryBox.classList.add('visible');
+
+                    if (statusEl) {
+                        statusEl.textContent = 'Draw complete. Only your three chosen ivory cards are valid.';
+                        statusEl.style.color = '#E2C574';
+                    }
+                }, 650 + unchosen.length * 380 + 180);
+            }
+        }
+
+        /* ── VAULT & VIP PRIZE NAVIGATION ── */
+        function hookRewardButton() {
+            const rewardBtn = document.getElementById('reward-continue-btn');
+            if (rewardBtn) {
+                rewardBtn.textContent = 'Enter Royal Vault';
+                rewardBtn.onclick = (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const overlay = document.getElementById('reward-overlay');
+                    if (overlay) overlay.classList.remove('active');
+                    openVaultSection();
+                };
+            }
+        }
+
+        function openVaultSection() {
+            const casino = document.getElementById('slot-machine-body')?.closest('.casino-wrapper') || document.querySelector('.casino-wrapper');
+            if (casino) casino.style.display = 'none';
+            const vault = document.getElementById('vault-section');
+            if (vault) {
+                vault.style.display = 'flex';
+                vault.style.opacity = '1';
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+            if (window.NodeEngine && window.NodeEngine.spawnCoins) {
+                window.NodeEngine.spawnCoins();
+            }
+        }
+
+        function openRoyalVault() {
+            const vaultContainer = document.getElementById('royal-vault');
+            if (!vaultContainer || vaultContainer.classList.contains('opening')) return;
+            vaultContainer.classList.add('opening');
+
+            if (window.NodeEngine && window.NodeEngine.spawnCoins) {
+                window.NodeEngine.spawnCoins();
+            }
+
+            setTimeout(() => {
+                const vaultSec = document.getElementById('vault-section');
+                if (vaultSec) {
+                    vaultSec.style.opacity = '0';
+                    vaultSec.style.transition = 'opacity 0.6s ease';
+                }
+                setTimeout(() => {
+                    if (vaultSec) vaultSec.style.display = 'none';
+                    revealVIPPrizeDirect();
+                }, 600);
+            }, 1200);
+        }
+
+        function revealVIPPrizeDirect() {
+            const casino = document.getElementById('slot-machine-body')?.closest('.casino-wrapper') || document.querySelector('.casino-wrapper');
+            if (casino) casino.style.display = 'none';
+            const vault = document.getElementById('vault-section');
+            if (vault) vault.style.display = 'none';
+            const overlay = document.getElementById('reward-overlay');
+            if (overlay) overlay.classList.remove('active');
+
+            const vipSec = document.getElementById('vip-prize-section');
+            if (vipSec) {
+                vipSec.style.display = 'flex';
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+
+            initScratchCard();
+            setTimeout(initScratchCard, 100);
+
+            if (window.NodeEngine && window.NodeEngine.spawnCoins) {
+                window.NodeEngine.spawnCoins();
+            }
+        }
+
+        function finishNodeAndReturn() {
+            const currentUnlocked = parseInt(localStorage.getItem('pirateUnlocked') || '0', 10);
+            if (currentUnlocked <= 6) {
+                localStorage.setItem('pirateUnlocked', '7');
+            }
+            window.location.href = '../../index.html?completed=6';
+        }
+
+        // Initialize on load
+        initReels();
+        updateVIPStatusHUD();
+        setTimeout(hookRewardButton, 800);
+
+        if (window.location.search.includes('vault')) {
+            openVaultSection();
+        } else if (window.location.search.includes('vip') || window.location.search.includes('prize')) {
+            revealVIPPrizeDirect();
+            if (window.location.search.includes('back') || window.location.search.includes('flip')) {
+                const inner = document.getElementById('vip-card-inner');
+                if (inner) {
+                    inner.style.transition = 'none';
+                    flipVIPCard();
+                }
+            }
+        } else if (window.location.search.includes('jackpot')) {
+            setTimeout(() => previewGrandJackpotShow(), 400);
+        }
+    </script>
+    <script src="../../js/shop.js"></script>
+</body>
+</html>

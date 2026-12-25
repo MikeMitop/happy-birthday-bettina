@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Node 3 - Cinema Typing Race</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Fredoka:wght@600&family=Nunito:wght@400;700&family=IM+Fell+English:ital@1&family=Russo+One&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="../../css/nodes.css">
+    <style>
+        .quote-source-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            background: linear-gradient(135deg, #8B0000, #5c0000);
+            color: #ffd700;
+            font-family: 'Chakra Petch', sans-serif;
+            font-weight: 700;
+            font-size: 0.85rem;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            padding: 0.35rem 1rem;
+            border-radius: 99px;
+            border: 1.5px solid #ffd700;
+            margin-top: 0.75rem;
+            box-shadow: 0 4px 12px rgba(139, 0, 0, 0.25);
+        }
+
+        .type-display {
+            font-size: 1.45rem;
+            line-height: 1.65;
+            text-align: left;
+            margin: 1.2rem 0 1.5rem 0;
+            padding: 1.5rem;
+            background: #fff8eb;
+            border-radius: 1rem;
+            border: 2px solid #8B0000;
+            min-height: 140px;
+            user-select: none;
+            box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.06);
+        }
+
+        .type-input {
+            width: 100%;
+            padding: 1rem 1.2rem;
+            font-size: 1.2rem;
+            border-radius: 1rem;
+            border: 2px solid #ccc;
+            font-family: 'Nunito', sans-serif;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .type-input:focus {
+            outline: none;
+            border-color: #8B0000;
+            box-shadow: 0 0 0 3px rgba(139, 0, 0, 0.15);
+        }
+
+        .correct {
+            color: #15803d;
+            font-weight: 700;
+        }
+
+        .incorrect {
+            color: #dc2626;
+            text-decoration: underline;
+            background: #fee2e2;
+            border-radius: 3px;
+        }
+
+        .stats-bar {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.75rem;
+            margin-top: 1.2rem;
+        }
+
+        .stat-card {
+            background: #fff8eb;
+            border: 2px solid #d4a373;
+            border-radius: 12px;
+            padding: 0.65rem 0.9rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #78350f;
+            font-weight: 700;
+        }
+
+        .stat-value {
+            font-family: 'Russo One', sans-serif;
+            font-size: 1.65rem;
+            color: #8B0000;
+            margin-top: 0.15rem;
+        }
+
+        .stat-value.wpm-highlight {
+            color: #b45309;
+        }
+
+        .race-actions {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 0.75rem;
+        }
+
+        .btn-new-quote {
+            background: transparent;
+            border: 1.5px solid #8B0000;
+            color: #8B0000;
+            font-family: 'Nunito', sans-serif;
+            font-weight: 700;
+            font-size: 0.88rem;
+            padding: 0.45rem 0.95rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+
+        .btn-new-quote:hover {
+            background: #8B0000;
+            color: #ffffff;
+        }
+
+        /* Prize Styles */
+        .coupon {
+            background: linear-gradient(135deg, #FFD700, #FDB931);
+            border-radius: 10px;
+            padding: 2rem;
+            color: #8B6508;
+            font-family: 'IM Fell English', serif;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            position: relative;
+            overflow: hidden;
+            margin: 2rem auto;
+            max-width: 500px;
+            text-align: center;
+        }
+
+        .coupon::before,
+        .coupon::after {
+            content: '';
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 50%;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .coupon::before {
+            left: -20px;
+        }
+
+        .coupon::after {
+            right: -20px;
+        }
+
+        .coupon h3 {
+            font-family: 'Pirata One', cursive;
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            color: #8B0000;
+        }
+
+        .coupon p {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <!-- GAME SECTION -->
+        <div id="game-section">
+            <h1>The Typing Race</h1>
+            <p>Type the iconic movie quote before the 35-second timer runs out!</p>
+
+            <button class="btn-primary" id="start-btn">Start Race</button>
+
+            <div class="hidden" id="game-area">
+                <div class="stats-bar">
+                    <div class="stat-card">
+                        <span class="stat-label">Time Left</span>
+                        <span class="stat-value"><span id="time">35</span>s</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">Live Speed</span>
+                        <span class="stat-value wpm-highlight"><span id="wpm">0</span> WPM</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">Accuracy</span>
+                        <span class="stat-value"><span id="accuracy">100</span>%</span>
+                    </div>
+                </div>
+
+                <div>
+                    <span class="quote-source-badge" id="quote-source">Movie Quote</span>
+                </div>
+
+                <div class="type-display" id="quote-display"></div>
+                <textarea class="type-input" id="quote-input" rows="4" placeholder="Start typing the quote here..."
+                    autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
+
+                <div class="race-actions">
+                    <button class="btn-new-quote" id="switch-quote-btn" type="button">Switch Movie Quote ↻</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- PRIZE SECTION -->
+        <div id="prize-section" class="prize-section hidden">
+            <h2>The Blank Check</h2>
+            <p>Finished at <strong id="final-wpm-text">0 WPM</strong>! You earned it.</p>
+
+            <div class="coupon">
+                <h3>COUPON</h3>
+                <p>Good for 1 question I MUST answer truthfully<br>OR<br>1 challenge I MUST complete.</p>
+            </div>
+
+            <button class="btn-primary" id="read-story-btn">Read Story</button>
+        </div>
+
+        <!-- STORY SECTION -->
+        <div id="story-section" class="story-section hidden">
+            <p class="story-text">"I'm so sorry that this took so long but damn i had the uni stuff and well i finally
+                had the chance to finish it so here it is, i really hope u like it and dont mind asking me if u get into
+                some trouble or something, love you lots"</p>
+            <button class="btn-primary return-btn" id="continue-btn">Continue to Map</button>
+        </div>
+    </div>
+
+    <script>
+        const MOVIE_QUOTES = [
+            {
+                movie: "The Hunger Games",
+                text: "May the odds be ever in your favor. Remember who the real enemy is, and never let them see you bleed in the arena."
+            },
+            {
+                movie: "The Hunger Games: Catching Fire",
+                text: "It takes ten times as long to put yourself back together as it does to fall apart. Fire is catching, and if we burn, you burn with us."
+            },
+            {
+                movie: "The Maze Runner",
+                text: "If you ain't scared, you ain't human. Great, we're all bloody inspired. Now keep running and never look back at the Maze."
+            },
+            {
+                movie: "The Maze Runner: The Scorch Trials",
+                text: "WICKED is good. Everything started with the Maze, but the real test begins out here in the Scorch. Stay together and keep moving."
+            },
+            {
+                movie: "Star Wars: The Empire Strikes Back",
+                text: "Do or do not. There is no try. Size matters not. Look at me. Judge me by my size, do you? Luminous beings are we, not this crude matter."
+            },
+            {
+                movie: "Star Wars: A New Hope",
+                text: "The Force will be with you, always. Your eyes can deceive you; do not trust them. Stretch out with your feelings and trust your instincts."
+            },
+            {
+                movie: "Star Wars: Revenge of the Sith",
+                text: "You were the Chosen One! It was said that you would destroy the Sith, not join them! Bring balance to the Force, not leave it in darkness!"
+            },
+            {
+                movie: "Dune",
+                text: "I must not fear. Fear is the mind-killer. Fear is the little-death that brings total obliteration. I will face my fear and let it pass through me."
+            },
+            {
+                movie: "Interstellar",
+                text: "Do not go gentle into that good night. Rage, rage against the dying of the light. We used to look up at the sky and wonder at our place in the stars."
+            },
+            {
+                movie: "The Lord of the Rings",
+                text: "All we have to decide is what to do with the time that is given us. Even the smallest person can change the course of the future."
+            }
+        ];
+
+        const quoteDisplayElement = document.getElementById('quote-display');
+        const quoteSourceElement = document.getElementById('quote-source');
+        const quoteInputElement = document.getElementById('quote-input');
+        const timeElement = document.getElementById('time');
+        const wpmElement = document.getElementById('wpm');
+        const accuracyElement = document.getElementById('accuracy');
+        const finalWpmTextEl = document.getElementById('final-wpm-text');
+
+        const ROUND_TIME = 35;
+        let timer = null;
+        let timeRemaining = ROUND_TIME;
+        let startTimeMs = null;
+        let gameStarted = false;
+        let currentQuoteIndex = -1;
+        let activeQuoteText = "";
+
+        function pickRandomQuote() {
+            let nextIdx = Math.floor(Math.random() * MOVIE_QUOTES.length);
+            if (MOVIE_QUOTES.length > 1 && nextIdx === currentQuoteIndex) {
+                nextIdx = (nextIdx + 1) % MOVIE_QUOTES.length;
+            }
+            currentQuoteIndex = nextIdx;
+            const chosen = MOVIE_QUOTES[currentQuoteIndex];
+            activeQuoteText = chosen.text;
+            quoteSourceElement.textContent = `🎬 ${chosen.movie}`;
+        }
+
+        function startTypingRound() {
+            if (timer) clearInterval(timer);
+            pickRandomQuote();
+            renderQuote();
+
+            quoteInputElement.value = '';
+            quoteInputElement.focus();
+
+            timeRemaining = ROUND_TIME;
+            timeElement.innerText = timeRemaining;
+            wpmElement.innerText = '0';
+            accuracyElement.innerText = '100';
+            startTimeMs = null;
+            gameStarted = true;
+
+            timer = setInterval(() => {
+                timeRemaining--;
+                timeElement.innerText = timeRemaining;
+                updateLiveStats();
+
+                if (timeRemaining <= 0) {
+                    clearInterval(timer);
+                    gameStarted = false;
+                    alert("Time's up! A new movie quote is ready for your next attempt.");
+                    startTypingRound();
+                }
+            }, 1000);
+        }
+
+        document.getElementById('start-btn').addEventListener('click', (e) => {
+            e.target.classList.add('hidden');
+            document.getElementById('game-area').classList.remove('hidden');
+            startTypingRound();
+        });
+
+        document.getElementById('switch-quote-btn').addEventListener('click', () => {
+            startTypingRound();
+        });
+
+        function renderQuote() {
+            quoteDisplayElement.innerHTML = '';
+            activeQuoteText.split('').forEach(char => {
+                const charSpan = document.createElement('span');
+                charSpan.innerText = char;
+                quoteDisplayElement.appendChild(charSpan);
+            });
+        }
+
+        function updateLiveStats() {
+            if (!startTimeMs) return 0;
+            const elapsedMinutes = Math.max(0.02, (Date.now() - startTimeMs) / 60000);
+            const arrayQuote = quoteDisplayElement.querySelectorAll('span');
+            const typedChars = quoteInputElement.value.split('');
+
+            let correctChars = 0;
+            typedChars.forEach((ch, idx) => {
+                if (arrayQuote[idx] && ch === arrayQuote[idx].innerText) {
+                    correctChars++;
+                }
+            });
+
+            const wpm = Math.round((correctChars / 5) / elapsedMinutes);
+            const acc = typedChars.length > 0 ? Math.round((correctChars / typedChars.length) * 100) : 100;
+
+            wpmElement.innerText = wpm;
+            accuracyElement.innerText = acc;
+            return wpm;
+        }
+
+        quoteInputElement.addEventListener('input', () => {
+            if (!gameStarted) return;
+            if (!startTimeMs && quoteInputElement.value.length > 0) {
+                startTimeMs = Date.now();
+            }
+
+            const arrayQuote = quoteDisplayElement.querySelectorAll('span');
+            const arrayValue = quoteInputElement.value.split('');
+            let allCorrect = true;
+
+            arrayQuote.forEach((characterSpan, index) => {
+                const character = arrayValue[index];
+                if (character == null) {
+                    characterSpan.classList.remove('correct');
+                    characterSpan.classList.remove('incorrect');
+                    allCorrect = false;
+                } else if (character === characterSpan.innerText) {
+                    characterSpan.classList.add('correct');
+                    characterSpan.classList.remove('incorrect');
+                } else {
+                    characterSpan.classList.remove('correct');
+                    characterSpan.classList.add('incorrect');
+                    allCorrect = false;
+                }
+            });
+
+            const currentWpm = updateLiveStats();
+
+            if (allCorrect && arrayValue.length === arrayQuote.length) {
+                clearInterval(timer);
+                gameStarted = false;
+                if (finalWpmTextEl) finalWpmTextEl.textContent = `${currentWpm} WPM`;
+                setTimeout(() => {
+                    document.getElementById('game-section').classList.add('hidden');
+                    document.getElementById('prize-section').classList.remove('hidden');
+                }, 400);
+            }
+        });
+
+        document.getElementById('read-story-btn').addEventListener('click', () => {
+            document.getElementById('prize-section').classList.add('hidden');
+            document.getElementById('story-section').classList.remove('hidden');
+        });
+
+        document.getElementById('continue-btn').addEventListener('click', () => {
+            const current = parseInt(localStorage.getItem('pirateUnlocked')) || 0;
+            if (current < 4) localStorage.setItem('pirateUnlocked', '4');
+            window.location.href = '../../index.html?completed=3';
+        });
+    </script>
+</body>
+
+</html>

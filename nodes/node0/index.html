@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Node 0 — The Gatekeeper</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Nunito:wght@400;700&family=IM+Fell+English:ital@1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../css/nodes.css">
+  <style>
+    /* ui-ux-pro-max: Premium Dark + Glitch styling */
+    body {
+      background-color: #0c0a09 !important;
+      background-image: none !important;
+      color: #fafaf9 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      overflow: hidden !important;
+      font-family: 'Nunito', sans-serif !important;
+      display: block !important;
+    }
+    
+    .container {
+      background: radial-gradient(circle at center, #1c1917 0%, #0c0a09 100%) !important;
+      min-height: 100vh !important;
+      max-width: none !important;
+      width: 100% !important;
+      border-radius: 0 !important;
+      padding: 0 !important;
+      display: flex !important;
+      justify-content: center !important;
+      align-items: center !important;
+      position: relative;
+      transition: background 0.3s, filter 0.3s;
+    }
+
+    #game-section {
+      text-align: center;
+      max-width: 600px;
+      padding: 2rem;
+      background: rgba(28, 25, 23, 0.7);
+      border: 1px solid rgba(202, 138, 4, 0.3);
+      border-radius: 12px;
+      box-shadow: 0 0 30px rgba(0,0,0,0.8);
+      position: relative;
+      z-index: 10;
+      opacity: 0;
+      transform: translateY(30px);
+      animation: floatIn 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes floatIn {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    h1 {
+      font-family: 'IM Fell English', serif;
+      font-size: 3.5rem;
+      color: #ca8a04;
+      margin-bottom: 0.5rem;
+      text-shadow: 0 0 10px rgba(202, 138, 4, 0.4);
+      margin-top: 0;
+    }
+
+    p.lore-text {
+      font-size: 1.1rem;
+      color: #d6d3d1;
+      margin-bottom: 0.5rem;
+      line-height: 1.5;
+    }
+
+    .hint-text {
+      color: #ca8a04;
+      font-style: italic;
+      font-size: 0.95rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .password-wrap {
+      display: flex; 
+      flex-direction: column; 
+      align-items: center; 
+      gap: 1.2rem; 
+      margin-top: 1.5rem;
+    }
+
+    .pw-field {
+      padding: 1rem 1.5rem;
+      font-size: 2rem; 
+      letter-spacing: 0.5rem;
+      text-align: center;
+      border: 2px solid #ca8a04;
+      border-radius: 8px;
+      background: #1c1917;
+      color: #fafaf9;
+      width: 260px;
+      outline: none;
+      transition: all 0.3s ease;
+      box-shadow: 0 0 10px rgba(202, 138, 4, 0.1) inset;
+    }
+
+    .pw-field:focus { 
+      border-color: #facc15; 
+      transform: scale(1.05);
+      box-shadow: 0 0 20px rgba(250, 204, 21, 0.4) inset, 0 0 15px rgba(250, 204, 21, 0.2); 
+    }
+
+    .pw-field.shake { animation: shake 0.4s ease; }
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      20%,60% { transform: translateX(-10px); }
+      40%,80% { transform: translateX(10px); }
+    }
+
+    .btn-primary {
+      background: #8b0000;
+      color: #fafaf9;
+      border: none;
+      padding: 0.8rem 2rem;
+      font-size: 1.2rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-family: 'Fredoka', sans-serif;
+      transition: all 0.2s ease;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .btn-primary:hover {
+      background: #b91c1c;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 15px rgba(185, 28, 28, 0.6), 0 0 10px rgba(202, 138, 4, 0.3);
+      animation: buttonPulse 1.5s infinite alternate;
+    }
+    @keyframes buttonPulse {
+      to { box-shadow: 0 4px 20px rgba(185, 28, 28, 0.8), 0 0 20px rgba(202, 138, 4, 0.6); }
+    }
+
+    .btn-primary:disabled {
+      background: #44403c;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+      animation: none;
+    }
+
+    .error-msg { 
+      color: #ef4444; 
+      font-weight: bold; 
+      font-size: 1rem; 
+      min-height: 1.5rem;
+      text-shadow: 0 0 5px rgba(239, 68, 68, 0.5);
+    }
+
+    .chances-left {
+      color: #a8a29e;
+      font-size: 0.9rem;
+      margin-top: -0.5rem;
+    }
+
+    /* Lose Section */
+    #lose-section {
+      display: none;
+      text-align: center;
+      z-index: 20;
+    }
+    #lose-section.visible {
+      display: block;
+      animation: floatIn 0.5s ease-out forwards;
+    }
+    #lose-section h1 {
+      color: #991b1b;
+      font-size: 5rem;
+      animation: textGlitch 0.1s infinite;
+    }
+    #lose-section p {
+      color: #dc2626;
+      font-size: 1.5rem;
+      letter-spacing: 2px;
+    }
+
+    /* Chest Section */
+    #chest-section {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+    }
+    #chest-section.visible {
+      display: flex;
+      animation: floatIn 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    
+    .chest-container {
+      position: relative;
+      cursor: pointer;
+      width: 250px;
+      height: 250px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    
+    .chest-container:hover {
+      transform: scale(1.1);
+      animation: gentleShake 0.5s infinite alternate;
+    }
+
+    @keyframes gentleShake {
+      from { transform: scale(1.1) rotate(-2deg); }
+      to { transform: scale(1.1) rotate(2deg); }
+    }
+    
+    .chest-svg {
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      filter: drop-shadow(0 0 20px rgba(202, 138, 4, 0.6));
+      transition: filter 0.3s;
+    }
+    
+    .chest-container:hover .chest-svg {
+      filter: drop-shadow(0 0 40px rgba(202, 138, 4, 0.9));
+    }
+    
+    .chest-lid-group {
+      transition: transform 0.8s cubic-bezier(0.34,1.56,0.64,1);
+      transform-origin: center 45px;
+    }
+
+    .chest-container.opening .chest-lid-group {
+      transform: translateY(-10px) rotate(-110deg);
+    }
+    
+    .chest-container.opening .chest-svg {
+      filter: drop-shadow(0 0 60px rgba(250, 204, 21, 1));
+    }
+
+    .chest-glow {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0);
+      width: 100px;
+      height: 100px;
+      background: radial-gradient(circle, rgba(250, 204, 21, 1) 0%, rgba(202, 138, 4, 0) 70%);
+      z-index: 1;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .chest-container.opening .chest-glow {
+      animation: lightBurst 3.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes lightBurst {
+      0% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+      20% { transform: translate(-50%, -50%) scale(15); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(50); opacity: 1; }
+    }
+
+    .chest-hint-text {
+      margin-top: -10px;
+      color: #facc15;
+      font-size: 1.2rem;
+      font-family: 'IM Fell English', serif;
+      animation: pulseText 2s infinite;
+      text-shadow: 0 0 10px rgba(250, 204, 21, 0.5);
+    }
+    @keyframes pulseText {
+      0%, 100% { opacity: 0.6; }
+      50% { opacity: 1; }
+    }
+
+    /* Enhanced Toast Notification */
+    .toast-notification {
+      position: fixed;
+      top: 30px;
+      right: 30px;
+      background: linear-gradient(90deg, #1c1917, #292524, #1c1917);
+      background-size: 200% auto;
+      border: 1px solid #ca8a04;
+      border-left: 6px solid #facc15;
+      color: #fafaf9;
+      padding: 1.2rem 2rem;
+      border-radius: 8px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.8), 0 0 20px rgba(250, 204, 21, 0.3);
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.2rem;
+      font-weight: 600;
+      z-index: 9999;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .toast-notification.show {
+      opacity: 1;
+      animation: bounceInRight 0.8s cubic-bezier(0.215, 0.61, 0.355, 1) forwards, shimmerBg 3s linear infinite;
+    }
+    .toast-notification.hide {
+      animation: fadeOutUp 0.8s ease forwards;
+    }
+
+    @keyframes bounceInRight {
+      0% { transform: translateX(300px); opacity: 0; }
+      60% { transform: translateX(-20px); opacity: 1; }
+      80% { transform: translateX(10px); }
+      100% { transform: translateX(0); opacity: 1; }
+    }
+    @keyframes fadeOutUp {
+      from { transform: translateY(0); opacity: 1; }
+      to { transform: translateY(-50px); opacity: 0; }
+    }
+    @keyframes shimmerBg {
+      to { background-position: 200% center; }
+    }
+
+    /* Reward Overlay Overrides (ui-ux-pro-max) */
+    #reward-overlay .reward-card {
+      background: linear-gradient(135deg, #0c0a09, #1c1917) !important;
+      border: 2px solid #ca8a04 !important;
+      box-shadow: 0 0 50px rgba(202, 138, 4, 0.3), inset 0 0 20px rgba(202, 138, 4, 0.1) !important;
+      border-radius: 12px !important;
+    }
+    #reward-overlay .reward-title {
+      color: #facc15 !important;
+      font-family: 'IM Fell English', serif !important;
+      text-shadow: 0 0 15px rgba(250, 204, 21, 0.6) !important;
+      font-size: 2.5rem !important;
+    }
+    #reward-overlay .reward-subtitle {
+      color: #fafaf9 !important;
+      font-family: 'Nunito', sans-serif !important;
+      font-style: normal !important;
+      opacity: 0.9 !important;
+      font-size: 1.1rem !important;
+    }
+    #reward-overlay .reward-btn-primary {
+      background: #8b0000 !important;
+      border: 1px solid #ca8a04 !important;
+      color: #fafaf9 !important;
+      box-shadow: none !important;
+      transition: all 0.2s ease !important;
+      font-family: 'Fredoka', sans-serif !important;
+    }
+    #reward-overlay .reward-btn-primary:hover {
+      background: #b91c1c !important;
+      box-shadow: 0 0 15px rgba(185, 28, 28, 0.6) !important;
+      transform: translateY(-2px) !important;
+    }
+
+    /* Scary modifiers */
+    body.scary-1 .container { background: radial-gradient(circle at center, #2a1111 0%, #0c0a09 100%) !important; }
+    body.scary-2 .container { background: radial-gradient(circle at center, #3f0d0d 0%, #0c0a09 100%) !important; }
+    body.scary-3 .container { background: radial-gradient(circle at center, #570a0a 0%, #110505 100%) !important; animation: pulseBg 2s infinite; }
+    body.scary-4 .container { background: radial-gradient(circle at center, #7f0000 0%, #220000 100%) !important; animation: pulseBg 0.5s infinite, screenShake 3s infinite; }
+    
+    body.scary-1 #game-section h1 { color: #dc2626; text-shadow: 0 0 10px rgba(220,38,38,0.5); }
+    body.scary-2 #game-section h1 { color: #b91c1c; text-shadow: 3px 0 0 rgba(255,0,0,0.5), -2px 0 0 rgba(0,0,255,0.5); }
+    body.scary-3 #game-section h1 { color: #991b1b; animation: textGlitch 0.2s infinite; }
+    body.scary-4 #game-section h1 { color: #7f1d1d; animation: textGlitch 0.1s infinite; }
+
+    @keyframes pulseBg {
+      0%, 100% { filter: brightness(1); }
+      50% { filter: brightness(0.6) contrast(1.2); }
+    }
+
+    @keyframes screenShake {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      25% { transform: translate(2px, 2px) rotate(0.5deg); }
+      50% { transform: translate(-2px, -2px) rotate(-0.5deg); }
+      75% { transform: translate(-2px, 2px) rotate(0.5deg); }
+    }
+
+    @keyframes textGlitch {
+      0% { transform: translate(0) }
+      20% { transform: translate(-2px, 1px) }
+      40% { transform: translate(-1px, -1px) }
+      60% { transform: translate(2px, 1px) }
+      80% { transform: translate(1px, -1px) }
+      100% { transform: translate(0) }
+    }
+  </style>
+</head>
+<body
+  data-song="../../songs/The Ringmaster (Node 1).mp3"
+  data-song-name="The Ringmaster"
+  data-node-index="0"
+  data-reward-emoji="🗝️"
+  data-reward-title="The Map Unlocks!"
+  data-reward-subtitle="You remembered. Every adventure begins with trust — and you proved yours."
+  data-next-label="Begin the Journey →"
+>
+<div class="container">
+  <div id="game-section">
+    <h1>The Gatekeeper</h1>
+    <p class="lore-text">This is where all of this starts, the beggining of this adventure is by the most important date for both of us.</p>
+    <p class="hint-text">In format MM/DD/YYYY</p>
+
+    <div class="password-wrap">
+      <input type="password" id="pw-input" class="pw-field" placeholder="••/••/••••" maxlength="8" autocomplete="off">
+      <button class="btn-primary" id="unlock-btn">Unlock the Gate</button>
+      <p class="error-msg" id="error-msg"></p>
+      <p class="chances-left" id="chances-text">Chances remaining: 5</p>
+    </div>
+  </div>
+
+  <div id="chest-section">
+    <div class="chest-container" id="the-chest">
+      <div class="chest-glow"></div>
+      <svg viewBox="0 0 100 100" class="chest-svg">
+        <!-- Chest bottom -->
+        <path d="M 10 45 L 90 45 L 85 90 L 15 90 Z" fill="#8b0000" stroke="#ca8a04" stroke-width="2"/>
+        <rect x="25" y="45" width="5" height="45" fill="#ca8a04"/>
+        <rect x="70" y="45" width="5" height="45" fill="#ca8a04"/>
+        <rect x="15" y="80" width="70" height="5" fill="#ca8a04"/>
+        <!-- Chest Lid Group -->
+        <g class="chest-lid-group">
+          <path d="M 10 45 Q 50 5 90 45 Z" fill="#8b0000" stroke="#ca8a04" stroke-width="2"/>
+          <path d="M 10 45 Q 50 15 90 45 Z" fill="none" stroke="#facc15" stroke-width="1" opacity="0.5"/>
+          <rect x="25" y="25" width="5" height="20" fill="#ca8a04"/>
+          <rect x="70" y="25" width="5" height="20" fill="#ca8a04"/>
+        </g>
+        <!-- Lock -->
+        <rect x="40" y="38" width="20" height="15" rx="3" fill="#1c1917" stroke="#ca8a04" stroke-width="2"/>
+        <circle cx="50" cy="46" r="3" fill="#facc15"/>
+      </svg>
+    </div>
+    <p class="chest-hint-text">Click to Claim Your Reward</p>
+  </div>
+
+  <div id="lose-section">
+    <h1>YOU LOSE</h1>
+    <p>The Gatekeeper claims your soul...</p>
+  </div>
+</div>
+
+<script src="../../js/node-engine.js"></script>
+<script>
+  const input = document.getElementById('pw-input');
+  const btn   = document.getElementById('unlock-btn');
+  const err   = document.getElementById('error-msg');
+  const chancesText = document.getElementById('chances-text');
+  
+  let chances = 5;
+
+  // Allow Enter key
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') btn.click(); });
+
+  btn.addEventListener('click', () => {
+    const val = input.value.trim();
+    if (val === '08172024') {
+      err.textContent = '';
+      btn.disabled = true;
+      input.disabled = true;
+      document.body.className = ''; // remove scary classes
+      
+      // Show enhanced toast
+      const toast = document.createElement('div');
+      toast.className = 'toast-notification';
+      toast.innerHTML = '🏆 Advancement made: The date! ✨';
+      document.body.appendChild(toast);
+      
+      // Trigger animation
+      setTimeout(() => {
+        toast.classList.add('show');
+      }, 50);
+
+      // Hide toast after 6 seconds
+      setTimeout(() => {
+        toast.classList.remove('show');
+        toast.classList.add('hide');
+        setTimeout(() => toast.remove(), 800);
+      }, 6000);
+
+      // Hide game, show chest
+      NodeEngine.hideGame('#game-section');
+      setTimeout(() => {
+        const chestSec = document.getElementById('chest-section');
+        chestSec.classList.add('visible');
+      }, 400);
+
+    } else {
+      chances--;
+      if (chances <= 0) {
+        NodeEngine.hideGame('#game-section');
+        document.body.className = 'scary-4'; 
+        
+        const loseSection = document.getElementById('lose-section');
+        setTimeout(() => {
+          loseSection.classList.add('visible');
+        }, 400);
+        
+        setTimeout(() => {
+          window.location.href = '../../index.html';
+        }, 4000);
+        return;
+      }
+
+      input.classList.remove('shake');
+      void input.offsetWidth; // reflow
+      input.classList.add('shake');
+      
+      const scaryLevel = 5 - chances;
+      document.body.className = 'scary-' + scaryLevel;
+      
+      const hints = [
+        'Incorrect. The Gatekeeper demands accuracy.',
+        'Wrong. The shadows grow longer...',
+        'Try again. Time is running out.',
+        'Think harder! This date is sacred.',
+        'You must not fail this.'
+      ];
+      err.textContent = hints[Math.floor(Math.random() * hints.length)];
+      chancesText.textContent = `Chances remaining: ${chances}`;
+      input.select();
+    }
+  });
+
+  // Chest click logic
+  document.getElementById('the-chest').addEventListener('click', function() {
+    // Prevent double clicking
+    if (this.classList.contains('opening')) return;
+    
+    // Add opening class to trigger animations
+    this.classList.add('opening');
+    
+    // Wait for light burst to peak, then show reward
+    setTimeout(() => {
+      NodeEngine.hideGame('#chest-section');
+      NodeEngine.showReward();
+    }, 3500); // 3.5s delay for maximum dramatic effect
+  });
+
+</script>
+</body>
+</html>

@@ -1,0 +1,237 @@
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+    background: #d2b48c;
+    background-image: url('https://www.transparenttextures.com/patterns/old-wall.png'), radial-gradient(circle, #e6d5b8 0%, #b89970 80%, #5c4033 100%);
+    font-family: 'Nunito', sans-serif;
+    color: #4A2511;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 2rem;
+}
+
+h1, h2, h3 { font-family: 'Fredoka', sans-serif; color: #8B0000; margin-bottom: 1rem; }
+h1 { font-size: 3rem; }
+
+.container {
+    background: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(10px);
+    padding: 3rem;
+    border-radius: 2rem;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+    max-width: 800px;
+    width: 100%;
+    position: relative;
+}
+
+.btn-primary {
+    background: #8B0000;
+    color: #fff;
+    border: none;
+    padding: 1rem 2rem;
+    font-size: 1.2rem;
+    border-radius: 1rem;
+    cursor: pointer;
+    font-family: 'Fredoka', sans-serif;
+    transition: transform 0.2s, background 0.2s;
+    margin-top: 1rem;
+}
+.btn-primary:hover { transform: scale(1.05); background: #600000; }
+
+.hidden { display: none !important; }
+
+/* The Prize & Story Sections */
+.prize-section, .story-section { margin-top: 2rem; padding-top: 2rem; border-top: 2px dashed rgba(139, 0, 0, 0.3); animation: fadeIn 1s; }
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.story-text { font-family: 'IM Fell English', serif; font-size: 1.5rem; line-height: 1.6; font-style: italic; margin-bottom: 2rem; }
+
+.return-btn { background: #228b22; margin-top: 2rem; }
+.return-btn:hover { background: #135213; }
+
+/* ── NODE MUSIC BAR ── */
+.node-music-bar {
+    display: flex; align-items: center; gap: 0.75rem;
+    background: linear-gradient(135deg, rgba(20,8,0,0.88), rgba(40,15,0,0.92));
+    border: 1px solid rgba(232,184,75,0.35);
+    border-radius: 40px;
+    padding: 0.5rem 1.2rem;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    font-family: 'Fredoka', sans-serif;
+    color: #e8b84b;
+    font-size: 0.95rem;
+    animation: fadeIn 0.6s ease;
+    /* Fixed at bottom of viewport */
+    position: fixed; bottom: 1.5rem; left: 50%;
+    transform: translateX(-50%);
+    z-index: 500;
+    white-space: nowrap;
+    transition: opacity 0.8s ease;
+}
+.node-music-bar.fading { opacity: 0; pointer-events: none; }
+
+.music-icon {
+    font-size: 1.2rem;
+    animation: musicPulse 1.5s ease-in-out infinite;
+}
+@keyframes musicPulse {
+    0%,100% { transform: scale(1); opacity: 0.7; }
+    50% { transform: scale(1.2); opacity: 1; }
+}
+.music-track-name { font-size: 0.85rem; color: #c8a96e; }
+
+.music-toggle-btn {
+    background: rgba(232,184,75,0.15);
+    border: 1px solid rgba(232,184,75,0.4);
+    color: #e8b84b;
+    border-radius: 20px;
+    padding: 0.25rem 0.9rem;
+    cursor: pointer;
+    font-family: 'Fredoka', sans-serif;
+    font-size: 0.85rem;
+    transition: all 0.2s ease;
+}
+.music-toggle-btn:hover {
+    background: rgba(232,184,75,0.3);
+    box-shadow: 0 0 10px rgba(232,184,75,0.3);
+}
+
+/* ── REWARD REVEAL OVERLAY ── */
+#reward-overlay {
+    position: fixed; inset: 0; z-index: 9999999;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(0,0,0,0);
+    pointer-events: none;
+    transition: background 0.8s ease;
+}
+#reward-overlay.active {
+    background: rgba(0,0,0,0.88);
+    pointer-events: all;
+}
+
+.reward-card {
+    background: linear-gradient(135deg, #1a0800, #2d1000);
+    border: 2px solid #e8b84b;
+    border-radius: 20px;
+    padding: 3rem 4rem;
+    text-align: center;
+    max-width: 520px; width: 90%;
+    box-shadow: 0 0 80px rgba(232,184,75,0.4), 0 30px 80px rgba(0,0,0,0.9);
+    transform: scale(0.4) translateY(80px);
+    opacity: 0;
+    transition: transform 0.7s cubic-bezier(0.34,1.56,0.64,1), opacity 0.5s ease;
+    position: relative; overflow: hidden;
+}
+#reward-overlay.active .reward-card {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+}
+.reward-card::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(45deg, transparent 30%, rgba(232,184,75,0.08) 50%, transparent 70%);
+    animation: cardShimmer 3s linear infinite;
+}
+@keyframes cardShimmer {
+    0%   { transform: translateX(-100%); }
+    100% { transform: translateX(200%); }
+}
+.reward-rays {
+    position: absolute; inset: -40px;
+    background: conic-gradient(
+        from 0deg,
+        transparent 0deg, rgba(232,184,75,0.06) 10deg,
+        transparent 20deg
+    );
+    animation: raysRotate 12s linear infinite;
+    pointer-events: none;
+}
+@keyframes raysRotate { to { transform: rotate(360deg); } }
+
+.reward-emoji {
+    font-size: 5rem; display: block; margin-bottom: 1rem;
+    animation: rewardBounce 0.8s cubic-bezier(0.34,1.56,0.64,1) 0.3s both;
+}
+@keyframes rewardBounce {
+    from { transform: scale(0) rotate(-20deg); opacity: 0; }
+    to   { transform: scale(1) rotate(0deg);  opacity: 1; }
+}
+.reward-title {
+    font-family: 'Fredoka', sans-serif;
+    font-size: 2rem; color: #e8b84b;
+    text-shadow: 0 0 20px rgba(232,184,75,0.6);
+    margin-bottom: 0.5rem;
+}
+.reward-subtitle {
+    font-family: 'IM Fell English', serif;
+    font-style: italic; color: #c8a96e;
+    font-size: 1.05rem; line-height: 1.7;
+    margin-bottom: 2rem;
+}
+.reward-btn-row {
+    display: flex; flex-direction: column; gap: 0.75rem; align-items: center;
+}
+.reward-btn-primary {
+    cursor: pointer;
+    background: linear-gradient(135deg, #8b0000, #5c0000);
+    color: #e8b84b; border: 2px solid #e8b84b;
+    font-family: 'Fredoka', sans-serif; font-size: 1.15rem;
+    padding: 0.85rem 2.5rem; border-radius: 8px;
+    letter-spacing: 0.5px; transition: all 0.25s ease; width: 100%;
+}
+.reward-btn-primary:hover {
+    background: linear-gradient(135deg, #aa0000, #7a0000);
+    box-shadow: 0 0 25px rgba(232,184,75,0.4);
+    transform: scale(1.04);
+}
+.reward-btn-secondary {
+    cursor: pointer; background: none; border: none;
+    color: #6a4a2a; font-family: 'Fredoka', sans-serif;
+    font-size: 0.9rem; text-decoration: underline;
+    transition: color 0.2s;
+}
+.reward-btn-secondary:hover { color: #a08060; }
+
+/* Floating coins */
+.reward-coin {
+    position: fixed; pointer-events: none; z-index: 10000;
+    font-size: 1.6rem;
+    animation: coinRain linear forwards;
+}
+@keyframes coinRain {
+    0%   { opacity: 1; transform: translateY(0) rotate(0deg) scale(1); }
+    100% { opacity: 0; transform: translateY(100vh) rotate(720deg) scale(0.5); }
+}
+
+/* ── BACK TO MAP LINK ── */
+.back-to-map {
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    margin-top: 1rem;
+    color: #8B0000; font-size: 0.9rem;
+    font-family: 'Fredoka', sans-serif;
+    text-decoration: none; cursor: pointer;
+    background: none; border: none;
+    transition: color 0.2s;
+}
+.back-to-map:hover { color: #600000; text-decoration: underline; }
+
+/* ── Extra reward card styles ── */
+.reward-story-text {
+    font-family: 'IM Fell English', serif;
+    font-style: italic;
+    color: #a08060;
+    font-size: 0.95rem;
+    line-height: 1.7;
+    margin-bottom: 1.5rem;
+    padding: 0.75rem 1rem;
+    border-left: 3px solid rgba(232,184,75,0.4);
+    text-align: left;
+}

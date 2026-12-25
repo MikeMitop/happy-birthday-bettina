@@ -1,0 +1,1906 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Node 7 - Tactical Boss Fight</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Fredoka:wght@600;700&family=Great+Vibes&family=Press+Start+2P&family=Russo+One&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="../../css/nodes.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --pkmn-black: #08090f;
+            --pkmn-border: #f8f9fa;
+            --pkmn-gold: #ffd700;
+            --pkmn-blue: #3b82f6;
+            --pkmn-red: #ef4444;
+            --pkmn-green: #22c55e;
+            --pkmn-purple: #a855f7;
+            --pkmn-cyan: #06b6d4;
+        }
+
+        body {
+            background: #040108;
+            background-image:
+                radial-gradient(circle at 50% 25%, rgba(37, 99, 235, 0.16) 0%, transparent 65%),
+                radial-gradient(circle at 50% 80%, rgba(220, 38, 38, 0.18) 0%, transparent 65%);
+            color: #ffffff;
+            font-family: 'Press Start 2P', cursive;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1.2rem 0.8rem 5rem 0.8rem;
+        }
+
+        .battle-container {
+            width: 100%;
+            max-width: 980px;
+            background: var(--pkmn-black);
+            border: 4px solid var(--pkmn-gold);
+            border-radius: 22px;
+            box-shadow: 0 0 45px rgba(255, 215, 0, 0.32), 0 25px 70px rgba(0, 0, 0, 0.95);
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Top Marquee Header */
+        .battle-header {
+            background: linear-gradient(180deg, #1e1b4b 0%, #0f172a 100%);
+            border-bottom: 3px solid var(--pkmn-gold);
+            padding: 0.75rem 1.25rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            font-size: 0.75rem;
+            color: var(--pkmn-gold);
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
+        }
+
+        .phase-pill {
+            background: rgba(239, 68, 68, 0.2);
+            border: 1.5px solid #f87171;
+            color: #fecaca;
+            padding: 0.28rem 0.7rem;
+            border-radius: 99px;
+            font-size: 0.65rem;
+        }
+
+        .phase-pill.phase-2 {
+            background: rgba(168, 85, 247, 0.25);
+            border-color: #c084fc;
+            color: #e9d5ff;
+        }
+
+        .phase-pill.phase-3 {
+            background: rgba(220, 38, 38, 0.4);
+            border-color: #fde047;
+            color: #fef08a;
+            box-shadow: 0 0 14px rgba(239, 68, 68, 0.8);
+        }
+
+        /* Main Battle Arena Stage */
+        .battle-stage {
+            width: 100%;
+            height: 470px;
+            background-image: url('../../images/node7-bg.png');
+            background-size: cover;
+            background-position: center;
+            position: relative;
+            overflow: hidden;
+            box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.85);
+        }
+
+        .stage-vignette {
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.75) 100%);
+            pointer-events: none;
+        }
+
+        /* Telegraph Danger Warning Banner inside Stage */
+        .telegraph-banner {
+            position: absolute;
+            top: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(90deg, rgba(153, 27, 27, 0.95), rgba(220, 38, 38, 0.95), rgba(153, 27, 27, 0.95));
+            border: 2px solid #fde047;
+            color: #ffffff;
+            font-family: 'Chakra Petch', sans-serif;
+            font-weight: 700;
+            font-size: 0.82rem;
+            letter-spacing: 1px;
+            padding: 0.4rem 1.1rem;
+            border-radius: 99px;
+            z-index: 30;
+            box-shadow: 0 0 25px rgba(239, 68, 68, 0.9);
+            display: none;
+            align-items: center;
+            gap: 0.45rem;
+            white-space: nowrap;
+            animation: dangerPulse 0.55s infinite alternate ease-in-out;
+        }
+
+        .telegraph-banner.active {
+            display: inline-flex;
+        }
+
+        @keyframes dangerPulse {
+            from {
+                transform: translateX(-50%) scale(0.97);
+            }
+
+            to {
+                transform: translateX(-50%) scale(1.04);
+            }
+        }
+
+        /* COMBAT HUD CARDS */
+        .pkmn-hud {
+            position: absolute;
+            background: rgba(11, 15, 28, 0.93);
+            border: 3px solid var(--pkmn-gold);
+            border-radius: 16px;
+            padding: 0.75rem 1.1rem;
+            width: 305px;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.85), inset 0 0 12px rgba(255, 215, 0, 0.18);
+            z-index: 12;
+        }
+
+        .boss-hud {
+            top: 20px;
+            right: 22px;
+        }
+
+        .player-hud {
+            bottom: 20px;
+            left: 22px;
+        }
+
+        .hud-name-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.72rem;
+            color: #ffffff;
+            margin-bottom: 0.4rem;
+        }
+
+        .hud-name {
+            font-weight: bold;
+        }
+
+        .hud-lvl {
+            color: var(--pkmn-gold);
+            font-size: 0.65rem;
+        }
+
+        /* Status Effect Pills Row */
+        .status-pills-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.3rem;
+            margin-bottom: 0.35rem;
+            min-height: 18px;
+        }
+
+        .status-chip {
+            font-family: 'Chakra Petch', sans-serif;
+            font-weight: 700;
+            font-size: 0.62rem;
+            padding: 1px 6px;
+            border-radius: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .status-chip.burn {
+            background: #991b1b;
+            color: #fecaca;
+            border: 1px solid #f87171;
+        }
+
+        .status-chip.shield {
+            background: #0e7490;
+            color: #cffafe;
+            border: 1px solid #22d3ee;
+        }
+
+        .status-chip.weaken {
+            background: #831843;
+            color: #fbcfe8;
+            border: 1px solid #f472b6;
+        }
+
+        .status-chip.regen {
+            background: #14532d;
+            color: #bbf7d0;
+            border: 1px solid #4ade80;
+        }
+
+        .status-chip.stun {
+            background: #713f12;
+            color: #fef08a;
+            border: 1px solid #facc15;
+        }
+
+        .status-chip.rage {
+            background: #7f1d1d;
+            color: #fde047;
+            border: 1px solid #ef4444;
+        }
+
+        /* Bars (HP, Shield, MP, ULTI) */
+        .bar-row {
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            margin-bottom: 0.28rem;
+        }
+
+        .bar-tag {
+            font-size: 0.58rem;
+            width: 34px;
+            font-weight: bold;
+            color: #facc15;
+        }
+
+        .bar-tag.mp {
+            color: #60a5fa;
+        }
+
+        .bar-tag.ult {
+            color: #e879f9;
+        }
+
+        .bar-tag.shd {
+            color: #22d3ee;
+        }
+
+        .bar-track {
+            flex: 1;
+            height: 12px;
+            background: #1e293b;
+            border: 1.5px solid #475569;
+            border-radius: 7px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .bar-fill {
+            height: 100%;
+            width: 100%;
+            transition: width 0.35s ease, background-color 0.35s ease;
+        }
+
+        .hp-fill {
+            background: #22c55e;
+            box-shadow: 0 0 8px rgba(34, 197, 94, 0.8);
+        }
+
+        .hp-fill.yellow {
+            background: #eab308;
+            box-shadow: 0 0 8px rgba(234, 179, 8, 0.8);
+        }
+
+        .hp-fill.red {
+            background: #ef4444;
+            box-shadow: 0 0 8px rgba(239, 68, 68, 0.8);
+        }
+
+        .shield-fill {
+            background: linear-gradient(90deg, #06b6d4, #38bdf8);
+            box-shadow: 0 0 8px rgba(56, 189, 248, 0.8);
+        }
+
+        .mp-fill {
+            background: linear-gradient(90deg, #2563eb, #60a5fa);
+            box-shadow: 0 0 8px rgba(96, 165, 250, 0.7);
+        }
+
+        .ult-fill {
+            background: linear-gradient(90deg, #a855f7, #ec4899, #fde047);
+            box-shadow: 0 0 10px rgba(236, 72, 153, 0.85);
+        }
+
+        .boss-ult-fill {
+            background: linear-gradient(90deg, #f97316, #ef4444, #fde047);
+        }
+
+        .bar-num {
+            font-family: 'Chakra Petch', sans-serif;
+            font-weight: 700;
+            font-size: 0.68rem;
+            color: #cbd5e1;
+            min-width: 66px;
+            text-align: right;
+        }
+
+        /* CHARACTER SPRITES */
+        .sprite-box {
+            position: absolute;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            transition: transform 0.3s ease, filter 0.3s ease;
+            z-index: 5;
+        }
+
+        .boss-sprite-box {
+            top: 48px;
+            right: 115px;
+            animation: idleBoss 3.2s infinite ease-in-out alternate;
+        }
+
+        @keyframes idleBoss {
+            0% {
+                transform: translateY(0) scale(1);
+            }
+
+            100% {
+                transform: translateY(-12px) scale(1.03);
+            }
+        }
+
+        .boss-img {
+            width: 245px;
+            height: auto;
+            object-fit: contain;
+            filter: drop-shadow(0 15px 25px rgba(0, 0, 0, 0.75)) drop-shadow(0 0 25px rgba(220, 38, 38, 0.5));
+            transition: filter 0.3s, transform 0.3s;
+        }
+
+        .boss-img.blushing {
+            filter: drop-shadow(0 0 35px rgba(244, 114, 182, 0.95)) brightness(1.2) hue-rotate(320deg);
+        }
+
+        .boss-img.shielded {
+            filter: drop-shadow(0 0 30px rgba(34, 211, 238, 0.95)) brightness(1.1);
+        }
+
+        .boss-img.enraged {
+            filter: drop-shadow(0 0 40px rgba(239, 68, 68, 1)) drop-shadow(0 0 15px #fde047) contrast(1.15);
+        }
+
+        .player-sprite-box {
+            bottom: 28px;
+            left: 95px;
+            animation: idlePlayer 2.8s infinite ease-in-out alternate;
+        }
+
+        @keyframes idlePlayer {
+            0% {
+                transform: translateY(0);
+            }
+
+            100% {
+                transform: translateY(-8px);
+            }
+        }
+
+        .player-img {
+            width: 205px;
+            height: auto;
+            object-fit: contain;
+            filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.75)) drop-shadow(0 0 20px rgba(59, 130, 246, 0.5));
+            transition: filter 0.3s ease;
+        }
+
+        .player-img.guarded {
+            filter: drop-shadow(0 0 30px rgba(34, 211, 238, 0.95)) brightness(1.15);
+        }
+
+        /* FLOATING DAMAGE / HEAL / STATUS NUMBERS */
+        .damage-popup {
+            position: absolute;
+            font-family: 'Russo One', sans-serif;
+            font-size: 1.75rem;
+            z-index: 99;
+            pointer-events: none;
+            animation: popUp 1.05s ease-out forwards;
+            text-shadow: 0 4px 10px rgba(0, 0, 0, 0.95);
+        }
+
+        .damage-popup.player-hit {
+            color: #ff4444;
+        }
+
+        .damage-popup.boss-hit {
+            color: #ffd700;
+            font-size: 2.05rem;
+        }
+
+        .damage-popup.ult-hit {
+            color: #fde047;
+            font-size: 2.6rem;
+            text-shadow: 0 0 25px #ec4899, 0 4px 12px #000;
+        }
+
+        .damage-popup.heal {
+            color: #00ff88;
+        }
+
+        .damage-popup.shield-pop {
+            color: #38bdf8;
+        }
+
+        .damage-popup.flirt {
+            color: #f472b6;
+            font-size: 2.1rem;
+        }
+
+        @keyframes popUp {
+            0% {
+                opacity: 0;
+                transform: translateY(0) scale(0.5);
+            }
+
+            30% {
+                opacity: 1;
+                transform: translateY(-28px) scale(1.25);
+            }
+
+            100% {
+                opacity: 0;
+                transform: translateY(-72px) scale(1);
+            }
+        }
+
+        /* ATTACK OVERLAY ANIMATIONS */
+        .effect-overlay {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 50;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .slash-effect {
+            width: 100%;
+            height: 7px;
+            background: linear-gradient(90deg, transparent, #00f0ff, #ffffff, transparent);
+            box-shadow: 0 0 25px #00f0ff;
+            transform: rotate(-35deg) scaleX(0);
+            opacity: 0;
+        }
+
+        .slash-effect.active {
+            animation: slashAnim 0.42s ease-out forwards;
+        }
+
+        @keyframes slashAnim {
+            0% {
+                transform: rotate(-35deg) scaleX(0);
+                opacity: 1;
+            }
+
+            50% {
+                transform: rotate(-35deg) scaleX(1.4);
+                opacity: 1;
+            }
+
+            100% {
+                transform: rotate(-35deg) scaleX(1.8);
+                opacity: 0;
+            }
+        }
+
+        .fire-effect {
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle, rgba(239, 68, 68, 0.72) 0%, rgba(245, 158, 11, 0.5) 45%, transparent 80%);
+            opacity: 0;
+        }
+
+        .fire-effect.active {
+            animation: fireAnim 0.65s ease-out forwards;
+        }
+
+        @keyframes fireAnim {
+            0% {
+                opacity: 0;
+            }
+
+            40% {
+                opacity: 1;
+            }
+
+            100% {
+                opacity: 0;
+            }
+        }
+
+        .ult-beam-effect {
+            position: absolute;
+            inset: 0;
+            background:
+                radial-gradient(circle at 65% 35%, rgba(255, 255, 255, 0.95) 0%, rgba(253, 224, 71, 0.85) 25%, rgba(236, 72, 153, 0.7) 55%, transparent 85%);
+            opacity: 0;
+        }
+
+        .ult-beam-effect.active {
+            animation: ultBeamAnim 1.1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes ultBeamAnim {
+            0% {
+                opacity: 0;
+                transform: scale(0.6);
+            }
+
+            30% {
+                opacity: 1;
+                transform: scale(1.05);
+            }
+
+            75% {
+                opacity: 0.9;
+                transform: scale(1);
+            }
+
+            100% {
+                opacity: 0;
+                transform: scale(1.15);
+            }
+        }
+
+        .heart-particle {
+            position: absolute;
+            font-size: 2rem;
+            pointer-events: none;
+            z-index: 60;
+            animation: floatHeart 1.5s ease-out forwards;
+        }
+
+        @keyframes floatHeart {
+            0% {
+                opacity: 0;
+                transform: scale(0) translateY(0);
+            }
+
+            30% {
+                opacity: 1;
+                transform: scale(1.3) translateY(-30px);
+            }
+
+            100% {
+                opacity: 0;
+                transform: scale(0.8) translateY(-100px) rotate(20deg);
+            }
+        }
+
+        /* BOTTOM DIALOGUE & 6-ABILITY TACTICAL COMMAND DECK */
+        .battle-controls {
+            background: var(--pkmn-black);
+            border-top: 4px solid var(--pkmn-gold);
+            display: grid;
+            grid-template-columns: 1.05fr 1.35fr;
+            min-height: 185px;
+        }
+
+        .dialogue-box {
+            background: #0f172a;
+            border-right: 3px solid var(--pkmn-gold);
+            padding: 1.1rem 1.3rem;
+            font-size: 0.78rem;
+            line-height: 1.75;
+            color: #f8fafc;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+        }
+
+        .combat-log-sub {
+            font-family: 'Chakra Petch', sans-serif;
+            font-size: 0.76rem;
+            color: #94a3b8;
+            border-top: 1px solid rgba(255, 215, 0, 0.2);
+            padding-top: 0.45rem;
+            margin-top: 0.6rem;
+        }
+
+        /* 6-BUTTON TACTICAL ABILITY GRID */
+        .action-menu {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.55rem;
+            padding: 0.85rem;
+            background: #090d16;
+            position: relative;
+        }
+
+        .btn-command {
+            background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+            border: 2px solid #475569;
+            border-radius: 10px;
+            color: #ffffff;
+            font-family: 'Chakra Petch', sans-serif;
+            font-weight: 700;
+            font-size: 0.8rem;
+            padding: 0.55rem 0.45rem;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.2rem;
+            position: relative;
+            text-align: center;
+        }
+
+        .btn-cmd-title {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 0.62rem;
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+
+        .btn-cmd-meta {
+            font-size: 0.66rem;
+            color: #94a3b8;
+            font-weight: 600;
+        }
+
+        .btn-command:hover:not(:disabled) {
+            border-color: var(--pkmn-gold);
+            background: linear-gradient(180deg, #334155 0%, #1e293b 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(255, 215, 0, 0.28);
+        }
+
+        .btn-command:disabled {
+            opacity: 0.42;
+            cursor: not-allowed;
+            border-color: #1e293b;
+        }
+
+        .btn-command.guard {
+            border-color: #06b6d4;
+        }
+
+        .btn-command.guard .btn-cmd-title {
+            color: #67e8f9;
+        }
+
+        .btn-command.flirt {
+            border-color: #f472b6;
+        }
+
+        .btn-command.flirt .btn-cmd-title {
+            color: #f472b6;
+        }
+
+        /* ULTIMATE BUTTON STYLING */
+        .btn-command.ultimate {
+            background: linear-gradient(180deg, #3b0764 0%, #1e1b4b 100%);
+            border-color: #a855f7;
+        }
+
+        .btn-command.ultimate.ready:not(:disabled) {
+            background: linear-gradient(135deg, #ca8a04 0%, #db2777 50%, #7e22ce 100%);
+            border-color: #fde047;
+            box-shadow: 0 0 22px rgba(253, 224, 71, 0.85);
+            animation: ultReadyPulse 0.8s infinite alternate ease-in-out;
+        }
+
+        .btn-command.ultimate.ready .btn-cmd-title {
+            color: #fef08a;
+        }
+
+        .btn-command.ultimate.ready .btn-cmd-meta {
+            color: #ffffff;
+        }
+
+        @keyframes ultReadyPulse {
+            from {
+                transform: scale(0.98);
+                box-shadow: 0 0 14px rgba(253, 224, 71, 0.6);
+            }
+
+            to {
+                transform: scale(1.03);
+                box-shadow: 0 0 28px rgba(253, 224, 71, 1);
+            }
+        }
+
+        .cooldown-badge {
+            position: absolute;
+            top: 4px;
+            right: 5px;
+            background: rgba(220, 38, 38, 0.9);
+            color: #fff;
+            font-family: 'Chakra Petch', sans-serif;
+            font-size: 0.6rem;
+            font-weight: 700;
+            padding: 1px 5px;
+            border-radius: 4px;
+        }
+
+        /* RETRY OVERLAY MENU */
+        .retry-box {
+            position: absolute;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.96);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+            padding: 1rem;
+            z-index: 25;
+        }
+
+        .btn-retry {
+            background: linear-gradient(180deg, #dc2626 0%, #991b1b 100%);
+            border: 2px solid #f87171;
+            color: #fff;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 0.72rem;
+            padding: 0.7rem 1.2rem;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        .btn-map {
+            background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+            border: 2px solid #64748b;
+            color: #cbd5e1;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 0.68rem;
+            padding: 0.6rem 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        .shake {
+            animation: shakeAnim 0.42s ease-in-out;
+        }
+
+        @keyframes shakeAnim {
+
+            0%,
+            100% {
+                transform: translateX(0);
+            }
+
+            20% {
+                transform: translateX(-15px) translateY(5px);
+            }
+
+            40% {
+                transform: translateX(15px) translateY(-5px);
+            }
+
+            60% {
+                transform: translateX(-10px);
+            }
+
+            80% {
+                transform: translateX(10px);
+            }
+        }
+
+        /* FINALE PRIZE SECTION */
+        .prize-section {
+            background: #09030c;
+            padding: 3rem 2rem;
+            border-radius: 20px;
+            border: 4px solid var(--pkmn-gold);
+            text-align: center;
+            box-shadow: 0 0 50px rgba(255, 215, 0, 0.4);
+            margin-top: 2rem;
+            width: 100%;
+            max-width: 940px;
+        }
+
+        .glowing-chest {
+            background: linear-gradient(180deg, #ffe566 0%, #ffd700 40%, #b8860b 100%);
+            color: #2a030b;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.8rem;
+            font-weight: bold;
+            border: 4px solid #fff3a1;
+            padding: 1.5rem 3rem;
+            border-radius: 99px;
+            cursor: pointer;
+            box-shadow: 0 0 40px rgba(255, 215, 0, 0.8), 0 8px 0 #6e5004;
+            transition: transform 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .glowing-chest:hover {
+            transform: scale(1.06);
+        }
+
+        .finale-letter {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 3.5rem 2.5rem;
+            border-radius: 20px;
+            border: 4px solid #f472b6;
+            max-width: 750px;
+            margin: 0 auto;
+            color: #4a1525;
+            box-shadow: 0 20px 60px rgba(244, 114, 182, 0.4);
+            font-family: 'Chakra Petch', sans-serif;
+            text-align: center;
+        }
+
+        .finale-letter h2 {
+            font-family: 'Great Vibes', cursive;
+            font-size: 4rem;
+            color: #db2777;
+            margin-bottom: 1.5rem;
+        }
+
+        .btn-return-map {
+            margin-top: 2rem;
+            background: linear-gradient(135deg, #16a34a, #15803d);
+            color: #ffffff;
+            border: 2px solid #86efac;
+            padding: 1rem 2.5rem;
+            border-radius: 99px;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.2rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+
+        @media (max-width: 768px) {
+            .battle-stage {
+                height: 410px;
+            }
+
+            .boss-img {
+                width: 165px;
+            }
+
+            .player-img {
+                width: 145px;
+            }
+
+            .boss-sprite-box {
+                top: 30px;
+                right: 15px;
+            }
+
+            .player-sprite-box {
+                bottom: 15px;
+                left: 15px;
+            }
+
+            .pkmn-hud {
+                width: 220px;
+                padding: 0.55rem 0.75rem;
+            }
+
+            .battle-controls {
+                grid-template-columns: 1fr;
+            }
+
+            .dialogue-box {
+                border-right: none;
+                border-bottom: 3px solid var(--pkmn-gold);
+            }
+
+            .action-menu {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+
+<body data-song="../../songs/Robo Battle (Node 7).mp3" data-song-name="Pokémon Boss Battle" data-node-index="7"
+    data-reward-emoji="🐉" data-reward-title="Guardian Dragon Defeated!"
+    data-reward-subtitle="You conquered all 3 Dragon Phases! Claim your final birthday reward."
+    data-next-label="Return to Map →">
+    <!-- MAIN BATTLE CONTAINER -->
+    <div class="battle-container" id="game-section">
+        <!-- HEADER MARQUEE -->
+        <div class="battle-header">
+            <div>⚔️ NODE 7: SOVEREIGN GUARDIAN RAID</div>
+            <div style="display:flex; gap:0.6rem; align-items:center;">
+                <span class="phase-pill" id="phase-indicator">PHASE 1 / 3 • ARMORED WYRM</span>
+                <button onclick="openAdvancements()"
+                    style="background:#581c87; border:1.5px solid #c084fc; color:#fff; font-family:'Press Start 2P'; font-size:0.58rem; padding:0.35rem 0.65rem; border-radius:8px; cursor:pointer;">🏆
+                    BADGES</button>
+            </div>
+        </div>
+
+        <!-- BATTLE STAGE ARENA -->
+        <div class="battle-stage" id="battle-stage">
+            <div class="stage-vignette"></div>
+
+            <!-- BOSS ULTIMATE TELEGRAPH WARNING -->
+            <div class="telegraph-banner" id="telegraph-banner">
+                ⚠️ DANGER: DRAGON CHARGING HELLFIRE NOVA! USE AEGIS GUARD OR CHARM STUN!
+            </div>
+
+            <!-- EFFECT OVERLAYS -->
+            <div class="effect-overlay">
+                <div class="slash-effect" id="slash-effect"></div>
+                <div class="fire-effect" id="fire-effect"></div>
+                <div class="ult-beam-effect" id="ult-beam-effect"></div>
+            </div>
+
+            <!-- BOSS HUD TOP-RIGHT -->
+            <div class="pkmn-hud boss-hud">
+                <div class="hud-name-row">
+                    <span class="hud-name"> TURKISH GUY</span>
+                    <span class="hud-lvl">Lv. 99 RAID</span>
+                </div>
+                <div class="status-pills-row" id="boss-status-row"></div>
+                <div class="bar-row">
+                    <span class="bar-tag">HP</span>
+                    <div class="bar-track">
+                        <div class="bar-fill hp-fill" id="boss-hp-bar"></div>
+                    </div>
+                    <span class="bar-num" id="boss-hp-text">650 / 650</span>
+                </div>
+                <div class="bar-row" id="boss-shield-row" style="display:none;">
+                    <span class="bar-tag shd">SHD</span>
+                    <div class="bar-track">
+                        <div class="bar-fill shield-fill" id="boss-shield-bar"></div>
+                    </div>
+                    <span class="bar-num" id="boss-shield-text">0</span>
+                </div>
+                <div class="bar-row">
+                    <span class="bar-tag ult">FURY</span>
+                    <div class="bar-track">
+                        <div class="bar-fill boss-ult-fill" id="boss-ult-bar" style="width:0%;"></div>
+                    </div>
+                    <span class="bar-num" id="boss-ult-text">0%</span>
+                </div>
+            </div>
+
+            <!-- BOSS SPRITE -->
+            <div class="sprite-box boss-sprite-box" id="boss-box">
+                <img src="../../images/node7-boss.png" alt="Guardian Dragon" class="boss-img" id="boss-img">
+            </div>
+
+            <!-- PLAYER HUD BOTTOM-LEFT -->
+            <div class="pkmn-hud player-hud">
+                <div class="hud-name-row">
+                    <span class="hud-name">BETTINA</span>
+                    <span class="hud-lvl" id="turn-counter-lbl">TURN 1</span>
+                </div>
+                <div class="status-pills-row" id="player-status-row"></div>
+                <div class="bar-row">
+                    <span class="bar-tag">HP</span>
+                    <div class="bar-track">
+                        <div class="bar-fill hp-fill" id="player-hp-bar"></div>
+                    </div>
+                    <span class="bar-num" id="player-hp-text">160 / 160</span>
+                </div>
+                <div class="bar-row">
+                    <span class="bar-tag mp">MANA</span>
+                    <div class="bar-track">
+                        <div class="bar-fill mp-fill" id="player-mp-bar"></div>
+                    </div>
+                    <span class="bar-num" id="player-mp-text">100 / 100</span>
+                </div>
+                <div class="bar-row">
+                    <span class="bar-tag ult">ULTI</span>
+                    <div class="bar-track">
+                        <div class="bar-fill ult-fill" id="player-ult-bar" style="width:0%;"></div>
+                    </div>
+                    <span class="bar-num" id="player-ult-text">0%</span>
+                </div>
+            </div>
+
+            <!-- PLAYER HERO SPRITE -->
+            <div class="sprite-box player-sprite-box" id="player-box">
+                <img src="../../images/node7-player.png" alt="Player Hero" class="player-img" id="player-img">
+            </div>
+        </div>
+
+        <!-- BATTLE CONTROLS & 6-SKILL TACTICAL DECK -->
+        <div class="battle-controls">
+            <div class="dialogue-box">
+                <div class="dialogue-text" id="dialogue-text">
+                    The Lv. 99 Guardian Wyrm awakens! Build your ULTI gauge, manage Mana, and use Aegis Guard when the
+                    dragon charges its Hellfire Nova!
+                </div>
+                <div class="combat-log-sub" id="combat-log-sub">
+                    Tip: Slash & Guard restore Mana. Arcane shatters shields & burns!
+                </div>
+            </div>
+
+            <div class="action-menu" id="action-menu">
+                <!-- 1. SLASH (Basic Attack + Mana Regen) -->
+                <button class="btn-command" id="btn-slash" onclick="playerAction('slash')">
+                    <span class="btn-cmd-title">⚔️ SLASH</span>
+                    <span class="btn-cmd-meta">0 MP • +15 MP • +18% ULT</span>
+                </button>
+
+                <!-- 2. ARCANE FLARE (Burn + Shield Breaker) -->
+                <button class="btn-command" id="btn-fire" onclick="playerAction('fire')">
+                    <span class="btn-cmd-title">🔥 ARCANE</span>
+                    <span class="btn-cmd-meta">25 MP • Burn 3T • 2x Shd</span>
+                    <span class="cooldown-badge" id="cd-fire" style="display:none;"></span>
+                </button>
+
+                <!-- 3. AEGIS GUARD (Shield + Parry + Mana Regen) -->
+                <button class="btn-command guard" id="btn-guard" onclick="playerAction('guard')">
+                    <span class="btn-cmd-title">🛡️ GUARD</span>
+                    <span class="btn-cmd-meta">+45 Shd • -65% Dmg • +25 MP</span>
+                    <span class="cooldown-badge" id="cd-guard" style="display:none;"></span>
+                </button>
+
+                <!-- 4. CHARM GAZE (Weaken + Interrupt Chance) -->
+                <button class="btn-command flirt" id="btn-flirt" onclick="playerAction('flirt')">
+                    <span class="btn-cmd-title">💖 CHARM</span>
+                    <span class="btn-cmd-meta">30 MP • Weaken & Stun</span>
+                    <span class="cooldown-badge" id="cd-flirt" style="display:none;"></span>
+                </button>
+
+                <!-- 5. ELIXIR BREW (Heal + Regen, Limited Charges) -->
+                <button class="btn-command" id="btn-heal" onclick="playerAction('heal')">
+                    <span class="btn-cmd-title">🧪 ELIXIR (<span id="elixir-count">3</span>)</span>
+                    <span class="btn-cmd-meta">20 MP • +65 HP & Regen</span>
+                    <span class="cooldown-badge" id="cd-heal" style="display:none;"></span>
+                </button>
+
+                <!-- 6. ULTIMATE: CELESTIAL SUPERNOVA (Requires 100% ULTI) -->
+                <button class="btn-command ultimate" id="btn-ult" onclick="playerAction('ult')">
+                    <span class="btn-cmd-title">🌟 SUPERNOVA</span>
+                    <span class="btn-cmd-meta" id="ult-btn-meta">Requires 100% ULTI</span>
+                </button>
+
+                <!-- RETRY MENU OVERLAY (Shown on Defeat) -->
+                <div class="retry-box hidden" id="retry-box">
+                    <button class="btn-retry" onclick="resetBattle()">⚔️ RETRY BOSS RAID</button>
+                    <button class="btn-map" onclick="window.location.href='../../index.html'">🗺️ RETURN TO MAP</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ADVANCEMENTS MODAL -->
+    <div class="modal-overlay" id="advancements-modal">
+        <div class="modal-card">
+            <button class="modal-close-btn" id="adv-close-btn" onclick="closeAdvancements()">&times;</button>
+            <div class="modal-title">🏆 Node 7 Raid Advancements</div>
+            <p style="color:#d1b15c; font-size:0.85rem; text-align:center;">Master all 5 tactical boss raid
+                achievements!</p>
+            <div class="paytable-grid" id="advancements-list" style="margin-top:1rem;"></div>
+        </div>
+    </div>
+
+    <!-- PRIZE FINALE SECTION -->
+    <div id="prize-section" class="prize-section hidden">
+        <button class="glowing-chest" id="open-chest">
+            <i data-lucide="gift"></i> OPEN THE FINAL TREASURE
+        </button>
+
+        <div id="final-letter-container" class="hidden finale-letter">
+            <h2>HIIII Bettina,</h2>
+            <p style="font-size:1.4rem; line-height:1.9; font-weight: bold; margin-bottom: 1.5rem;">
+                Thanks for saving me, as u won against the turkis guy, you recued me. I'm so grateful and well
+            </p>
+            <p style="font-size:1.3rem; line-height:1.8;">
+                Every moment i share with you is really so special and u actually make my life shine hard asf sooo
+            </p>
+            <p style="font-size:1.5rem; line-height:1.8; margin-top:2rem; font-weight: bold; color:#db2777;">
+                I just wanted to basically thank you for all the moments and stuff hehe ❤️
+            </p>
+            <p style="font-family: 'Great Vibes', cursive; font-size: 3.5rem; color: #db2777; margin-top: 2.5rem;">
+                I really love u Bettina
+            </p>
+        </div>
+
+        <div>
+            <button class="btn-return-map" onclick="finishNodeAndReturn()">
+                🗺️ Complete & Return to Map →
+            </button>
+        </div>
+        <div id="blossoms"></div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        /* ══════════════════════════════════════════════════════════════════
+           NODE 7: REALISTIC 3-PHASE TACTICAL RPG BOSS RAID ENGINE
+           ══════════════════════════════════════════════════════════════════ */
+        const maxPlayerHP = 160;
+        const maxPlayerMP = 100;
+        const maxBossHP = 650;
+
+        let playerHP = maxPlayerHP;
+        let playerMP = maxPlayerMP;
+        let playerUlt = 0;      // 0..100%
+        let playerShield = 0;   // Absorbs incoming damage
+        let elixirsLeft = 3;
+
+        let bossHP = maxBossHP;
+        let bossShield = 0;
+        let bossUlt = 0;        // 0..100%
+        let bossPhase = 1;      // 1, 2, or 3
+        let phase2Triggered = false;
+        let phase3Triggered = false;
+        let bossIsChargingNova = false;
+
+        let turnCount = 1;
+        let isPlayerTurn = true;
+        let dialogueTimer = null;
+
+        // Cooldowns (in turns)
+        let cooldowns = {
+            fire: 0,
+            guard: 0,
+            flirt: 0,
+            heal: 0
+        };
+
+        // Status Effects (remaining turns)
+        let statuses = {
+            playerGuard: 0,
+            playerRegen: 0,
+            playerBurn: 0,
+            bossBurn: 0,
+            bossWeaken: 0,
+            bossStun: 0
+        };
+
+        /* ── DOM ELEMENTS ── */
+        const dialogueTextEl = document.getElementById('dialogue-text');
+        const combatLogSubEl = document.getElementById('combat-log-sub');
+        const playerHpBarEl = document.getElementById('player-hp-bar');
+        const playerHpTextEl = document.getElementById('player-hp-text');
+        const playerMpBarEl = document.getElementById('player-mp-bar');
+        const playerMpTextEl = document.getElementById('player-mp-text');
+        const playerUltBarEl = document.getElementById('player-ult-bar');
+        const playerUltTextEl = document.getElementById('player-ult-text');
+        const bossHpBarEl = document.getElementById('boss-hp-bar');
+        const bossHpTextEl = document.getElementById('boss-hp-text');
+        const bossShieldRowEl = document.getElementById('boss-shield-row');
+        const bossShieldBarEl = document.getElementById('boss-shield-bar');
+        const bossShieldTextEl = document.getElementById('boss-shield-text');
+        const bossUltBarEl = document.getElementById('boss-ult-bar');
+        const bossUltTextEl = document.getElementById('boss-ult-text');
+        const playerBoxEl = document.getElementById('player-box');
+        const playerImgEl = document.getElementById('player-img');
+        const bossBoxEl = document.getElementById('boss-box');
+        const bossImgEl = document.getElementById('boss-img');
+        const stageEl = document.getElementById('battle-stage');
+        const retryBoxEl = document.getElementById('retry-box');
+        const prizeSectionEl = document.getElementById('prize-section');
+        const phaseIndicatorEl = document.getElementById('phase-indicator');
+        const telegraphBannerEl = document.getElementById('telegraph-banner');
+
+        function updateHPDisplays() {
+            playerHP = Math.max(0, Math.min(maxPlayerHP, Math.round(playerHP)));
+            playerMP = Math.max(0, Math.min(maxPlayerMP, Math.round(playerMP)));
+            playerUlt = Math.max(0, Math.min(100, Math.round(playerUlt)));
+            bossHP = Math.max(0, Math.min(maxBossHP, Math.round(bossHP)));
+            bossShield = Math.max(0, Math.round(bossShield));
+            bossUlt = Math.max(0, Math.min(100, Math.round(bossUlt)));
+
+            // Player Bars
+            const pPct = (playerHP / maxPlayerHP) * 100;
+            playerHpBarEl.style.width = `${pPct}%`;
+            playerHpTextEl.textContent = playerShield > 0
+                ? `${playerHP}+${playerShield}`
+                : `${playerHP} / ${maxPlayerHP}`;
+            playerHpBarEl.className = 'bar-fill hp-fill' + (pPct < 25 ? ' red' : pPct < 55 ? ' yellow' : '');
+
+            playerMpBarEl.style.width = `${(playerMP / maxPlayerMP) * 100}%`;
+            playerMpTextEl.textContent = `${playerMP} / ${maxPlayerMP}`;
+
+            playerUltBarEl.style.width = `${playerUlt}%`;
+            playerUltTextEl.textContent = `${playerUlt}%`;
+
+            // Boss Bars
+            const bPct = (bossHP / maxBossHP) * 100;
+            bossHpBarEl.style.width = `${bPct}%`;
+            bossHpTextEl.textContent = `${bossHP} / ${maxBossHP}`;
+            bossHpBarEl.className = 'bar-fill hp-fill' + (bPct < 28 ? ' red' : bPct < 60 ? ' yellow' : '');
+
+            if (bossShield > 0) {
+                bossShieldRowEl.style.display = 'flex';
+                bossShieldBarEl.style.width = `${Math.min(100, (bossShield / 130) * 100)}%`;
+                bossShieldTextEl.textContent = `${bossShield} SHD`;
+                bossImgEl.classList.add('shielded');
+            } else {
+                bossShieldRowEl.style.display = 'none';
+                bossImgEl.classList.remove('shielded');
+            }
+
+            bossUltBarEl.style.width = `${bossUlt}%`;
+            bossUltTextEl.textContent = bossIsChargingNova ? 'MAX!' : `${bossUlt}%`;
+
+            // Turn & Elixir Counter
+            document.getElementById('turn-counter-lbl').textContent = `TURN ${turnCount}`;
+            document.getElementById('elixir-count').textContent = elixirsLeft;
+
+            // Render Status Chips
+            renderStatusPills();
+            updateCommandButtonsState();
+        }
+
+        function renderStatusPills() {
+            const pRow = document.getElementById('player-status-row');
+            const bRow = document.getElementById('boss-status-row');
+
+            const pChips = [];
+            if (playerShield > 0 || statuses.playerGuard > 0) pChips.push(`<span class="status-chip shield">🛡️ Aegis (${playerShield})</span>`);
+            if (statuses.playerRegen > 0) pChips.push(`<span class="status-chip regen">💚 Regen (${statuses.playerRegen}T)</span>`);
+            if (statuses.playerBurn > 0) pChips.push(`<span class="status-chip burn">🔥 Burn (${statuses.playerBurn}T)</span>`);
+            pRow.innerHTML = pChips.join('');
+
+            const bChips = [];
+            if (bossPhase === 3) bChips.push(`<span class="status-chip rage">💢 Overdrive</span>`);
+            if (bossShield > 0) bChips.push(`<span class="status-chip shield">🛡️ Scale Barrier</span>`);
+            if (statuses.bossBurn > 0) bChips.push(`<span class="status-chip burn">🔥 Burn (${statuses.bossBurn}T)</span>`);
+            if (statuses.bossWeaken > 0) bChips.push(`<span class="status-chip weaken">💖 Charmed (${statuses.bossWeaken}T)</span>`);
+            if (statuses.bossStun > 0) bChips.push(`<span class="status-chip stun">⚡ Stunned</span>`);
+            bRow.innerHTML = bChips.join('');
+
+            playerImgEl.classList.toggle('guarded', statuses.playerGuard > 0 || playerShield > 0);
+            bossImgEl.classList.toggle('enraged', bossPhase === 3);
+            telegraphBannerEl.classList.toggle('active', bossIsChargingNova);
+        }
+
+        function updateCommandButtonsState() {
+            const btnSlash = document.getElementById('btn-slash');
+            const btnFire = document.getElementById('btn-fire');
+            const btnGuard = document.getElementById('btn-guard');
+            const btnFlirt = document.getElementById('btn-flirt');
+            const btnHeal = document.getElementById('btn-heal');
+            const btnUlt = document.getElementById('btn-ult');
+            const ultMeta = document.getElementById('ult-btn-meta');
+
+            const setCdBadge = (id, cd) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                if (cd > 0) {
+                    el.style.display = 'block';
+                    el.textContent = `${cd}T`;
+                } else {
+                    el.style.display = 'none';
+                }
+            };
+
+            setCdBadge('cd-fire', cooldowns.fire);
+            setCdBadge('cd-guard', cooldowns.guard);
+            setCdBadge('cd-flirt', cooldowns.flirt);
+            setCdBadge('cd-heal', cooldowns.heal);
+
+            if (!isPlayerTurn) {
+                [btnSlash, btnFire, btnGuard, btnFlirt, btnHeal, btnUlt].forEach(b => { if (b) b.disabled = true; });
+                return;
+            }
+
+            btnSlash.disabled = false;
+            btnFire.disabled = cooldowns.fire > 0 || playerMP < 25;
+            btnGuard.disabled = cooldowns.guard > 0;
+            btnFlirt.disabled = cooldowns.flirt > 0 || playerMP < 30;
+            btnHeal.disabled = cooldowns.heal > 0 || playerMP < 20 || elixirsLeft <= 0;
+
+            const ultReady = playerUlt >= 100;
+            btnUlt.disabled = !ultReady;
+            btnUlt.classList.toggle('ready', ultReady);
+            if (ultMeta) {
+                ultMeta.textContent = ultReady ? '⚡ READY! 135 TRUE DMG + STUN' : `${playerUlt}% / 100% ULTI`;
+            }
+        }
+
+        function typeDialogue(text, callback) {
+            if (dialogueTimer) clearInterval(dialogueTimer);
+            dialogueTextEl.textContent = '';
+            let i = 0;
+            dialogueTimer = setInterval(() => {
+                dialogueTextEl.textContent += text.charAt(i);
+                i++;
+                if (i >= text.length) {
+                    clearInterval(dialogueTimer);
+                    dialogueTimer = null;
+                    if (callback) setTimeout(callback, 950);
+                }
+            }, 20);
+        }
+
+        function spawnDamagePopup(text, isBoss, type = 'boss-hit') {
+            const popup = document.createElement('div');
+            popup.className = `damage-popup ${type}`;
+            popup.textContent = text;
+
+            const targetBox = isBoss ? bossBoxEl : playerBoxEl;
+            const rect = targetBox.getBoundingClientRect();
+            const stageRect = stageEl.getBoundingClientRect();
+
+            popup.style.left = `${rect.left - stageRect.left + rect.width / 2 - 40}px`;
+            popup.style.top = `${rect.top - stageRect.top + 15}px`;
+
+            stageEl.appendChild(popup);
+            setTimeout(() => popup.remove(), 1050);
+        }
+
+        function triggerSlashEffect() {
+            const slash = document.getElementById('slash-effect');
+            slash.classList.add('active');
+            setTimeout(() => slash.classList.remove('active'), 420);
+        }
+
+        function triggerFireEffect() {
+            const fire = document.getElementById('fire-effect');
+            fire.classList.add('active');
+            setTimeout(() => fire.classList.remove('active'), 650);
+        }
+
+        function triggerUltEffect() {
+            const beam = document.getElementById('ult-beam-effect');
+            beam.classList.add('active');
+            setTimeout(() => beam.classList.remove('active'), 1100);
+        }
+
+        function spawnHeartBurst() {
+            bossImgEl.classList.add('blushing');
+            for (let i = 0; i < 10; i++) {
+                const heart = document.createElement('div');
+                heart.className = 'heart-particle';
+                heart.textContent = ['💖', '💕', '💗', '✨'][Math.floor(Math.random() * 4)];
+                const rect = bossBoxEl.getBoundingClientRect();
+                const stageRect = stageEl.getBoundingClientRect();
+
+                heart.style.left = `${rect.left - stageRect.left + 30 + Math.random() * 100}px`;
+                heart.style.top = `${rect.top - stageRect.top + 20 + Math.random() * 80}px`;
+                heart.style.animationDelay = `${i * 0.08}s`;
+
+                stageEl.appendChild(heart);
+                setTimeout(() => heart.remove(), 1500);
+            }
+            setTimeout(() => bossImgEl.classList.remove('blushing'), 2100);
+        }
+
+        /* ── DAMAGE ROUTER AGAINST BOSS SHIELD & ARMOR ── */
+        function dealDamageToBoss(rawDmg, shieldMult = 1.0, ignoreShield = false) {
+            let remainingDmg = rawDmg;
+            let shieldBrokenMsg = '';
+
+            if (!ignoreShield && bossShield > 0) {
+                const effectiveAgainstShield = Math.round(remainingDmg * shieldMult);
+                if (effectiveAgainstShield >= bossShield) {
+                    const leftover = Math.max(0, Math.round((effectiveAgainstShield - bossShield) / shieldMult));
+                    bossShield = 0;
+                    remainingDmg = leftover;
+                    shieldBrokenMsg = ' (SHIELD SHATTERED!)';
+                } else {
+                    bossShield -= effectiveAgainstShield;
+                    remainingDmg = 0;
+                    shieldBrokenMsg = ` (Absorbed by Scale Shield!)`;
+                }
+            }
+
+            bossHP -= remainingDmg;
+            // Boss gains Fury when hit
+            bossUlt = Math.min(100, bossUlt + 14);
+            return { hpDmg: remainingDmg, note: shieldBrokenMsg };
+        }
+
+        /* ── PLAYER TACTICAL ACTIONS ── */
+        function playerAction(type) {
+            if (!isPlayerTurn) return;
+            isPlayerTurn = false;
+
+            // Tick down cooldowns at start of player action
+            Object.keys(cooldowns).forEach(k => {
+                if (cooldowns[k] > 0) cooldowns[k]--;
+            });
+            statuses.playerGuard = 0; // Reset 1-turn active parry stance
+
+            updateCommandButtonsState();
+
+            if (type === 'slash') {
+                unlockAdvancement('boss_slash');
+                const isCrit = Math.random() < 0.25 || statuses.bossWeaken > 0;
+                const base = Math.floor(Math.random() * 11) + 28; // 28-38
+                const rawDmg = isCrit ? Math.round(base * 1.4) : base;
+
+                playerMP = Math.min(maxPlayerMP, playerMP + 15);
+                playerUlt = Math.min(100, playerUlt + 18);
+
+                playerBoxEl.style.transform = 'translateX(65px) translateY(-18px)';
+                setTimeout(() => playerBoxEl.style.transform = '', 260);
+
+                triggerSlashEffect();
+                bossBoxEl.classList.add('shake');
+                setTimeout(() => bossBoxEl.classList.remove('shake'), 450);
+
+                const res = dealDamageToBoss(rawDmg, 0.75, false);
+                spawnDamagePopup(isCrit ? `CRIT! -${rawDmg}` : `-${rawDmg}`, true, 'boss-hit');
+                updateHPDisplays();
+
+                combatLogSubEl.textContent = `Restored +15 MP and gained +18% ULTI charge.`;
+                typeDialogue(`Bettina executed Twin-Blade Slash! Dealt ${rawDmg} damage${res.note}!`, afterPlayerActionCheck);
+
+            } else if (type === 'fire') {
+                unlockAdvancement('boss_fire');
+                playerMP -= 25;
+                cooldowns.fire = 2; // 1 turn wait after current
+                playerUlt = Math.min(100, playerUlt + 24);
+                statuses.bossBurn = 3;
+
+                const rawDmg = Math.floor(Math.random() * 14) + 46; // 46-59
+                triggerFireEffect();
+                stageEl.classList.add('shake');
+                setTimeout(() => stageEl.classList.remove('shake'), 480);
+
+                const res = dealDamageToBoss(rawDmg, 1.8, false); // 1.8x Shield Breaker!
+                spawnDamagePopup(`ARCANE! -${rawDmg}`, true, 'boss-hit');
+                updateHPDisplays();
+
+                combatLogSubEl.textContent = `Inflicted 3-Turn Scorch Burn (18 DMG/turn) & +24% ULTI!`;
+                typeDialogue(`Bettina cast Arcane Firestorm! Dealt ${rawDmg} damage${res.note} and ignited the Wyrm!`, afterPlayerActionCheck);
+
+            } else if (type === 'guard') {
+                cooldowns.guard = 2;
+                statuses.playerGuard = 1;
+                statuses.playerBurn = 0; // Cleanses burn
+                playerShield = Math.min(90, playerShield + 45);
+                playerMP = Math.min(maxPlayerMP, playerMP + 25);
+                playerUlt = Math.min(100, playerUlt + 22);
+
+                spawnDamagePopup(`+45 SHIELD`, false, 'shield-pop');
+                updateHPDisplays();
+
+                combatLogSubEl.textContent = `Damage taken reduced by 65% this turn • +25 MP • Cleansed Burn!`;
+                typeDialogue(`Bettina raised her Aegis Mirror Shield! (+45 Barrier & ready to counter-parry!)`, afterPlayerActionCheck);
+
+            } else if (type === 'flirt') {
+                unlockAdvancement('boss_flirt');
+                playerMP -= 30;
+                cooldowns.flirt = 3;
+                playerUlt = Math.min(100, playerUlt + 25);
+                statuses.bossWeaken = 2;
+
+                const rawDmg = Math.floor(Math.random() * 12) + 34; // 34-45
+                spawnHeartBurst();
+                bossBoxEl.classList.add('shake');
+                setTimeout(() => bossBoxEl.classList.remove('shake'), 480);
+
+                let interruptMsg = '';
+                if (bossIsChargingNova && Math.random() < 0.65) {
+                    bossIsChargingNova = false;
+                    bossUlt = 40;
+                    statuses.bossStun = 1;
+                    interruptMsg = ' & INTERRUPTED HELLFIRE NOVA!';
+                }
+
+                const res = dealDamageToBoss(rawDmg, 1.2, false);
+                spawnDamagePopup(`CHARMED! -${rawDmg}`, true, 'flirt');
+                updateHPDisplays();
+
+                combatLogSubEl.textContent = `Dragon ATK reduced by 35% for 2 turns & guaranteed Crit Slash!`;
+                typeDialogue(`Bettina blew an enchanting kiss! Dealt ${rawDmg} Charm damage${interruptMsg}`, afterPlayerActionCheck);
+
+            } else if (type === 'heal') {
+                unlockAdvancement('boss_heal');
+                playerMP -= 20;
+                elixirsLeft--;
+                cooldowns.heal = 2;
+                playerUlt = Math.min(100, playerUlt + 12);
+
+                const heal = Math.floor(Math.random() * 14) + 58; // 58-71 HP
+                playerHP += heal;
+                statuses.playerRegen = 2;
+                statuses.playerBurn = 0;
+
+                spawnDamagePopup(`+${heal} HP`, false, 'heal');
+                updateHPDisplays();
+
+                combatLogSubEl.textContent = `Granted 2-Turn Regen (+16 HP/turn) • ${elixirsLeft} Elixirs remaining.`;
+                typeDialogue(`Bettina drank a Royal Birthday Elixir! Restored ${heal} HP and activated Regen!`, afterPlayerActionCheck);
+
+            } else if (type === 'ult') {
+                unlockAdvancement('boss_ult');
+                playerUlt = 0;
+                const ultDmg = Math.floor(Math.random() * 26) + 125; // 125-150 TRUE DMG
+
+                triggerUltEffect();
+                stageEl.classList.add('shake');
+                setTimeout(() => stageEl.classList.remove('shake'), 800);
+
+                // Ultimate shatters any shield and deals true damage + 1-turn stun!
+                bossShield = 0;
+                bossHP -= ultDmg;
+                statuses.bossStun = 1;
+                if (bossIsChargingNova) {
+                    bossIsChargingNova = false;
+                    bossUlt = 35;
+                }
+                playerHP = Math.min(maxPlayerHP, playerHP + 30);
+
+                spawnDamagePopup(`SUPERNOVA! -${ultDmg}`, true, 'ult-hit');
+                setTimeout(() => spawnDamagePopup(`+30 HP`, false, 'heal'), 300);
+                updateHPDisplays();
+
+                combatLogSubEl.textContent = `ULTIMATE HIT! Shattered barriers, stunned the Wyrm for 1 turn, and healed +30 HP!`;
+                typeDialogue(`🌟 ULTIMATE UNLEASHED: CELESTIAL SUPERNOVA! Dealt ${ultDmg} True Damage and stunned the Guardian Wyrm!`, afterPlayerActionCheck);
+            }
+        }
+
+        /* ── PHASE TRANSITIONS & STATUS TICK EVALUATION ── */
+        function afterPlayerActionCheck() {
+            // Check if Boss crosses into Phase 2 (<= 65% HP = 422 HP)
+            if (bossHP > 0 && !phase2Triggered && bossHP <= Math.round(maxBossHP * 0.65)) {
+                phase2Triggered = true;
+                bossPhase = 2;
+                bossShield = 120;
+                bossUlt = Math.min(100, bossUlt + 35);
+                phaseIndicatorEl.textContent = 'PHASE 2 / 3 • OBSIDIAN BARRIER';
+                phaseIndicatorEl.className = 'phase-pill phase-2';
+                spawnDamagePopup(`+120 SHIELD`, true, 'shield-pop');
+                updateHPDisplays();
+
+                typeDialogue(`⚠️ PHASE 2: The Guardian Wyrm encases itself in an Obsidian Scale Barrier (+120 Shield)! Use Arcane or Supernova to shatter it!`, () => {
+                    processStatusTicksAndBossTurn();
+                });
+                return;
+            }
+
+            // Check if Boss crosses into Phase 3 (<= 30% HP = 195 HP)
+            if (bossHP > 0 && !phase3Triggered && bossHP <= Math.round(maxBossHP * 0.32)) {
+                phase3Triggered = true;
+                bossPhase = 3;
+                bossShield = 80;
+                bossUlt = 100;
+                bossIsChargingNova = true;
+                phaseIndicatorEl.textContent = 'PHASE 3 / 3 • CRIMSON OVERDRIVE';
+                phaseIndicatorEl.className = 'phase-pill phase-3';
+                updateHPDisplays();
+
+                typeDialogue(`🔥 FINAL PHASE: The Guardian Wyrm enters CRIMSON OVERDRIVE and begins charging HELLFIRE NOVA! Prepare your Aegis Guard!`, () => {
+                    processStatusTicksAndBossTurn();
+                });
+                return;
+            }
+
+            processStatusTicksAndBossTurn();
+        }
+
+        function processStatusTicksAndBossTurn() {
+            if (bossHP <= 0) {
+                triggerVictorySequence();
+                return;
+            }
+
+            // Apply Boss Burn Damage over Time
+            if (statuses.bossBurn > 0) {
+                const burnDmg = 18;
+                statuses.bossBurn--;
+                bossHP -= burnDmg;
+                spawnDamagePopup(`🔥 -${burnDmg}`, true, 'boss-hit');
+                updateHPDisplays();
+
+                if (bossHP <= 0) {
+                    typeDialogue(`Scorch Burn consumed the last of the Guardian Wyrm's strength!`, triggerVictorySequence);
+                    return;
+                }
+            }
+
+            bossTurn();
+        }
+
+        /* ── BOSS AI & MULTI-PHASE TURN LOGIC ── */
+        function bossTurn() {
+            // Check if Boss is Stunned
+            if (statuses.bossStun > 0) {
+                statuses.bossStun--;
+                updateHPDisplays();
+                typeDialogue(`⚡ The Guardian Wyrm is stunned and cannot attack this turn!`, endRoundAndReturnToPlayer);
+                return;
+            }
+
+            // 1. If Boss was charging Hellfire Nova (Ultimate), UNLEASH IT NOW!
+            if (bossIsChargingNova) {
+                bossIsChargingNova = false;
+                bossUlt = 0;
+                triggerFireEffect();
+                stageEl.classList.add('shake');
+                setTimeout(() => stageEl.classList.remove('shake'), 750);
+
+                let rawNovaDmg = bossPhase === 3 ? 72 : 62;
+                if (statuses.bossWeaken > 0) rawNovaDmg = Math.round(rawNovaDmg * 0.68);
+
+                if (statuses.playerGuard > 0) {
+                    const mitigated = Math.round(rawNovaDmg * 0.30);
+                    applyDamageToPlayer(mitigated);
+                    playerUlt = Math.min(100, playerUlt + 35);
+                    updateHPDisplays();
+                    combatLogSubEl.textContent = `PERFECT PARRY! Aegis Guard blocked 70% of Hellfire Nova & charged +35% ULTI!`;
+                    typeDialogue(`🛡️ PERFECT GUARD! Bettina parried the Cataclysmic Hellfire Nova, taking only ${mitigated} damage and absorbing +35% ULTI!`, checkPlayerDefeatOrContinue);
+                } else {
+                    applyDamageToPlayer(rawNovaDmg);
+                    statuses.playerBurn = 2;
+                    updateHPDisplays();
+                    combatLogSubEl.textContent = `Hit by unguarded Hellfire Nova! Tip: Use 🛡️ GUARD when the red danger banner appears!`;
+                    typeDialogue(`☄️ CATACLYSMIC HELLFIRE NOVA! The dragon's Ultimate blasted Bettina for ${rawNovaDmg} damage!`, checkPlayerDefeatOrContinue);
+                }
+                return;
+            }
+
+            // 2. If Boss Fury reaches 100%, TELEGRAPH Hellfire Nova for next turn!
+            if (bossUlt >= 100) {
+                bossIsChargingNova = true;
+                updateHPDisplays();
+                combatLogSubEl.textContent = `DANGER! Use 🛡️ GUARD, 💖 CHARM, or 🌟 SUPERNOVA right now to survive!`;
+                typeDialogue(`⚠️ The Guardian Wyrm inhales deeply... Its core glows molten gold! HELLFIRE NOVA will strike next turn!`, endRoundAndReturnToPlayer);
+                return;
+            }
+
+            // 3. Standard Phase-Scaled Boss Attacks
+            const rand = Math.random();
+            let rawDmg = 0;
+            let attackMsg = '';
+            const phaseMult = bossPhase === 3 ? 1.25 : bossPhase === 2 ? 1.12 : 1.0;
+
+            if (rand < 0.35) {
+                rawDmg = Math.round(22 * phaseMult);
+                bossUlt = Math.min(100, bossUlt + 22);
+                attackMsg = `Guardian Wyrm sweeps its obsidian tail for ${rawDmg} damage!`;
+            } else if (rand < 0.72) {
+                rawDmg = Math.round(32 * phaseMult);
+                bossUlt = Math.min(100, bossUlt + 28);
+                triggerFireEffect();
+                if (Math.random() < 0.45 && statuses.playerGuard === 0) {
+                    statuses.playerBurn = 2;
+                    attackMsg = `Guardian Wyrm breathes Crimson Hellfire for ${rawDmg} damage and inflicts Burn!`;
+                } else {
+                    attackMsg = `Guardian Wyrm breathes Crimson Hellfire for ${rawDmg} damage!`;
+                }
+            } else {
+                rawDmg = Math.round(42 * phaseMult);
+                bossUlt = Math.min(100, bossUlt + 35);
+                if (bossPhase >= 2 && bossShield === 0 && Math.random() < 0.4) {
+                    bossShield = 55;
+                    attackMsg = `CRITICAL! Wyrm Wing-Storm dealt ${rawDmg} damage and fortified +55 Scale Shield!`;
+                } else {
+                    attackMsg = `CRITICAL! Guardian Wyrm slammed down a Meteor Dive for ${rawDmg} damage!`;
+                }
+                stageEl.classList.add('shake');
+                setTimeout(() => stageEl.classList.remove('shake'), 500);
+            }
+
+            if (statuses.bossWeaken > 0) {
+                rawDmg = Math.round(rawDmg * 0.65);
+                statuses.bossWeaken--;
+            }
+
+            if (statuses.playerGuard > 0) {
+                rawDmg = Math.round(rawDmg * 0.35);
+                playerUlt = Math.min(100, playerUlt + 15);
+                attackMsg += ` (Reduced by Aegis Guard!)`;
+            }
+
+            applyDamageToPlayer(rawDmg);
+            updateHPDisplays();
+            typeDialogue(attackMsg, checkPlayerDefeatOrContinue);
+        }
+
+        function applyDamageToPlayer(dmg) {
+            let rem = dmg;
+            if (playerShield > 0) {
+                if (playerShield >= rem) {
+                    playerShield -= rem;
+                    rem = 0;
+                    spawnDamagePopup(`BLOCKED!`, false, 'shield-pop');
+                } else {
+                    rem -= playerShield;
+                    playerShield = 0;
+                }
+            }
+            if (rem > 0) {
+                playerHP -= rem;
+                playerUlt = Math.min(100, playerUlt + 10);
+                playerBoxEl.classList.add('shake');
+                setTimeout(() => playerBoxEl.classList.remove('shake'), 450);
+                spawnDamagePopup(`-${rem}`, false, 'player-hit');
+            }
+        }
+
+        function checkPlayerDefeatOrContinue() {
+            if (playerHP <= 0) {
+                typeDialogue("Bettina fell in the raid... The Guardian Wyrm roars across the cavern!", () => {
+                    typeDialogue("Catch your breath, time your Aegis Guard on the Nova telegraph, and challenge the Raid again!", () => {
+                        retryBoxEl.classList.remove('hidden');
+                    });
+                });
+                return;
+            }
+            endRoundAndReturnToPlayer();
+        }
+
+        function endRoundAndReturnToPlayer() {
+            // End-of-round player Regen & Burn ticks
+            if (statuses.playerRegen > 0) {
+                statuses.playerRegen--;
+                playerHP = Math.min(maxPlayerHP, playerHP + 16);
+                spawnDamagePopup(`+16 REGEN`, false, 'heal');
+            }
+            if (statuses.playerBurn > 0) {
+                statuses.playerBurn--;
+                playerHP = Math.max(1, playerHP - 10);
+                spawnDamagePopup(`🔥 -10`, false, 'player-hit');
+            }
+
+            // Passive Mana trickle (+5 MP per turn)
+            playerMP = Math.min(maxPlayerMP, playerMP + 5);
+            turnCount++;
+            isPlayerTurn = true;
+            updateHPDisplays();
+
+            if (bossIsChargingNova) {
+                typeDialogue(`⚠️ TURN ${turnCount}: HELLFIRE NOVA IS IMMINENT! Choose 🛡️ GUARD, 💖 CHARM, or 🌟 SUPERNOVA!`);
+            } else {
+                typeDialogue(`Turn ${turnCount} — Choose Bettina's next tactical command.`);
+            }
+        }
+
+        /* ── VICTORY SEQUENCE ── */
+        function triggerVictorySequence() {
+            unlockAdvancement('boss_slayer');
+            telegraphBannerEl.classList.remove('active');
+            typeDialogue("The Lv. 99 Guardian Wyrm collapses to its knees, bowing its armored head in defeat...", () => {
+                typeDialogue("The ancient seal shatters in a cascade of starlight! RAID VICTORY!", () => {
+                    bossBoxEl.style.transition = 'all 1.2s ease';
+                    bossBoxEl.style.opacity = '0';
+                    bossBoxEl.style.transform = 'scale(0.2) rotate(45deg)';
+
+                    setTimeout(() => {
+                        prizeSectionEl.classList.remove('hidden');
+                        if (window.NodeEngine) {
+                            NodeEngine.showReward();
+                        }
+                    }, 1200);
+                });
+            });
+        }
+
+        /* ── ADVANCEMENTS SYSTEM ── */
+        const NODE7_ADVANCEMENTS = [
+            { id: 'boss_slash', title: '⚔️ Twin-Blade Striker', desc: 'Execute a Twin-Blade Slash combo' },
+            { id: 'boss_fire', title: '🔥 Shield Breaker', desc: 'Cast Arcane Firestorm to burn the Wyrm' },
+            { id: 'boss_heal', title: '🧪 Alchemist Healer', desc: 'Drink a Royal Birthday Elixir in battle' },
+            { id: 'boss_flirt', title: '💖 Wyrm Enchanter', desc: 'Weaken or interrupt the dragon with Charm' },
+            { id: 'boss_ult', title: '🌟 Celestial Supernova', desc: 'Unleash a 100% Ultimate Supernova attack' },
+            { id: 'boss_slayer', title: '🐉 Raid Conqueror', desc: 'Defeat all 3 Phases of the Guardian Wyrm' }
+        ];
+
+        function openAdvancements() {
+            renderNode7Advancements();
+            document.getElementById('advancements-modal').classList.add('active');
+        }
+
+        function closeAdvancements() {
+            document.getElementById('advancements-modal').classList.remove('active');
+        }
+
+        function unlockAdvancement(id) {
+            const unlocked = JSON.parse(localStorage.getItem('node7_advancements') || '[]');
+            if (!unlocked.includes(id)) {
+                unlocked.push(id);
+                localStorage.setItem('node7_advancements', JSON.stringify(unlocked));
+            }
+            const adv = NODE7_ADVANCEMENTS.find(a => a.id === id);
+            if (adv && window.NodeEngine && window.NodeEngine.unlockAchievement) {
+                const icon = adv.title.split(' ')[0];
+                window.NodeEngine.unlockAchievement(7, adv.id, adv.title, adv.desc, icon);
+            }
+        }
+
+        function renderNode7Advancements() {
+            const listEl = document.getElementById('advancements-list');
+            if (!listEl) return;
+            const unlocked = JSON.parse(localStorage.getItem('node7_advancements') || '[]');
+
+            listEl.innerHTML = NODE7_ADVANCEMENTS.map(adv => {
+                const isDone = unlocked.includes(adv.id);
+                return `
+                    <div class="pay-item" style="${isDone ? 'border-color:#00ff88; background:rgba(0,255,136,0.15);' : 'opacity:0.6;'}">
+                        <span class="pay-icon">${isDone ? '✅' : '🔒'}</span>
+                        <div class="pay-info">
+                            <strong style="color:${isDone ? '#00ff88' : '#cbd5e1'}">${adv.title}</strong>
+                            <span style="font-size:0.75rem; color:#94a3b8;">${adv.desc}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        window.onKeepExploring = function () {
+            if (bossHP <= 0) {
+                prizeSectionEl.classList.remove('hidden');
+                prizeSectionEl.scrollIntoView({ behavior: 'smooth' });
+            }
+        };
+
+        /* ── RESET BATTLE ON RETRY ── */
+        function resetBattle() {
+            playerHP = maxPlayerHP;
+            playerMP = maxPlayerMP;
+            playerUlt = 0;
+            playerShield = 0;
+            elixirsLeft = 3;
+
+            bossHP = maxBossHP;
+            bossShield = 0;
+            bossUlt = 0;
+            bossPhase = 1;
+            phase2Triggered = false;
+            phase3Triggered = false;
+            bossIsChargingNova = false;
+
+            turnCount = 1;
+            cooldowns = { fire: 0, guard: 0, flirt: 0, heal: 0 };
+            statuses = { playerGuard: 0, playerRegen: 0, playerBurn: 0, bossBurn: 0, bossWeaken: 0, bossStun: 0 };
+
+            phaseIndicatorEl.textContent = 'PHASE 1 / 3 • ARMORED WYRM';
+            phaseIndicatorEl.className = 'phase-pill';
+            retryBoxEl.classList.add('hidden');
+            bossBoxEl.style.opacity = '1';
+            bossBoxEl.style.transform = 'none';
+            isPlayerTurn = true;
+            updateHPDisplays();
+            typeDialogue("Bettina steps back into the arena! Build your ULTI and watch the dragon's Fury bar!");
+        }
+
+        function finishNodeAndReturn() {
+            localStorage.setItem('pirateUnlocked', '8');
+            window.location.href = '../../index.html?completed=7';
+        }
+
+        document.getElementById('open-chest').addEventListener('click', (e) => {
+            e.target.classList.add('hidden');
+            document.getElementById('final-letter-container').classList.remove('hidden');
+            document.body.style.background = '#0d0107';
+
+            setInterval(() => {
+                const b = document.createElement('div');
+                b.style.position = 'fixed';
+                b.style.width = '14px'; b.style.height = '14px';
+                b.style.background = '#f472b6';
+                b.style.borderRadius = '50% 0 50% 50%';
+                b.style.left = `${Math.random() * 100}vw`;
+                b.style.top = `-20px`;
+                b.style.transition = 'top 5s linear, left 5s linear, transform 5s linear';
+                b.style.zIndex = 1000;
+                document.getElementById('blossoms').appendChild(b);
+
+                setTimeout(() => {
+                    b.style.top = '120vh';
+                    b.style.left = `${parseFloat(b.style.left) + (Math.random() * 20 - 10)}vw`;
+                    b.style.transform = `rotate(${Math.random() * 360}deg)`;
+                }, 50);
+
+                setTimeout(() => b.remove(), 5000);
+            }, 250);
+        });
+
+        updateHPDisplays();
+    </script>
+
+    <script src="../../js/node-engine.js"></script>
+</body>
+
+</html>

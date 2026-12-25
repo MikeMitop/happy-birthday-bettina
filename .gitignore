@@ -1,0 +1,7 @@
+# Keep local testing preview dashboard out of the live gift repo
+rewards-preview.html
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db
+*.swp
