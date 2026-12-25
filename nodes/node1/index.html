@@ -805,7 +805,7 @@
     </div>
 
     <button class="diff-btn btn-normal" style="margin-top: 4rem; max-width: 400px; padding: 1.5rem;"
-      onclick="window.location.href='../../index.html'">
+      onclick="completeNode1AndReturn()">
       Continue to the map →
     </button>
   </div>
@@ -937,7 +937,20 @@
       }, 2500);
     }
 
+    function unlockNode2Progress() {
+      const current = parseInt(localStorage.getItem('pirateUnlocked') || '0', 10);
+      if (current < 2) {
+        localStorage.setItem('pirateUnlocked', '2');
+      }
+    }
+
+    function completeNode1AndReturn() {
+      unlockNode2Progress();
+      window.location.href = '../../index.html?completed=1';
+    }
+
     function checkWin() {
+      unlockNode2Progress();
       NodeEngine.hideGame('#main-container');
 
       const toast = document.createElement('div');
@@ -952,8 +965,9 @@
         setTimeout(() => toast.remove(), 800);
       }, 6000);
 
-      // TODO: COINS SYSTEM
-      console.log(`AWARDED ${currentDiff.coins} COINS for beating ${currentDiff.label} mode!`);
+      if (window.NodeEngine && typeof window.NodeEngine.addMikeyCoins === 'function') {
+        window.NodeEngine.addMikeyCoins(currentDiff.coins, `Node 1: Whack-a-Mole (${currentDiff.label})`);
+      }
 
       NodeEngine.showReward();
       overrideRewardButton();
